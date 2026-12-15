@@ -144,19 +144,25 @@ function FormInscription({ utilisateurSansProfil, setInscriptionEnCours }) {
         compte = (await createUserWithEmailAndPassword(auth, f.email.trim(), f.motDePasse)).user;
         compteCree = compte;
       }
-      // Le code d'entreprise est vérifié par les règles Firestore :
-      // si le code est faux, l'écriture est refusée.
-      await setDoc(doc(db, 'utilisateurs', compte.uid), {
+      // Le code d'entreprise est vérifié par les règles Firestore, qui ne le
+      // dévoilent pas : on tente d'abord le rôle ouvrier (code ouvrier), puis
+      // le rôle admin (code directeur). Si les deux sont refusés, le code est faux.
+      const profil = {
         prenom: f.prenom.trim(),
         nom: f.nom.trim().toUpperCase(),
         email: compte.email,
         statut: f.statut,
         agence: f.statut === 'interimaire' ? f.agence : null,
-        role: 'ouvrier',
         chantiers: [],
         codeEntreprise: f.codeEntreprise.trim(),
-        creeLe: serverTimestamp(),
-      });
+      };
+      const ref = doc(db, 'utilisateurs', compte.uid);
+      try {
+        await setDoc(ref, { ...profil, role: 'ouvrier', creeLe: serverTimestamp() });
+      } catch (err) {
+        if (err.code !== 'permission-denied') throw err;
+        await setDoc(ref, { ...profil, role: 'admin', creeLe: serverTimestamp() });
+      }
     } catch (err) {
       if (err.code === 'permission-denied') {
         // Code refusé : on supprime le compte tout juste créé pour que la
@@ -237,7 +243,7 @@ function FormInscription({ utilisateurSansProfil, setInscriptionEnCours }) {
         </Champ>
       )}
 
-      <Champ label="Code d'entreprise" aide="Fourni par votre responsable">
+      <Champ label="Code d'entreprise" aide="Fourni par votre responsable. Le code directeur ouvre un compte directeur.">
         {(a) => (
         <input {...a} autoComplete="off" autoCapitalize="characters" value={f.codeEntreprise}
           onChange={(e) => maj('codeEntreprise')(e.target.value)} />

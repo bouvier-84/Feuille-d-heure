@@ -9,20 +9,29 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    // Le code donné correspond-il au rôle demandé ?
+    function codeValidePourRole(code, role) {
+      let codes = get(/databases/$(database)/documents/config/inscription).data;
+      return (role == 'ouvrier' && code == codes.get('code', null))
+          || (role == 'admin' && code == codes.get('codeAdmin', null));
+    }
+
     function estAdmin() {
       return connecte()
         && get(/databases/$(database)/documents/utilisateurs/$(request.auth.uid)).data.role == 'admin';
     }
 
-    // Réglages de l'entreprise. config/inscription contient le champ « code » :
-    // le code d'entreprise demandé à l'inscription. Seuls les directeurs le lisent.
+    // Réglages de l'entreprise. config/inscription contient les codes demandés
+    // à l'inscription : « code » (ouvriers) et « codeAdmin » (directeurs).
+    // Seuls les directeurs peuvent les lire.
     match /config/{document} {
       allow read, write: if estAdmin();
     }
 
-    // Profils. Un ouvrier crée son propre profil s'il donne le bon code
-    // d'entreprise ; il ne peut pas se donner le rôle admin ni s'assigner des chantiers.
-    // Les directeurs (role == 'admin', mis à la main dans la console) gèrent tous les profils.
+    // Profils. Chacun crée son propre profil avec un code d'entreprise : le code
+    // ouvrier donne le rôle « ouvrier », le code directeur le rôle « admin ».
+    // Personne ne peut s'assigner des chantiers ni changer son rôle ensuite.
+    // Les directeurs (role == 'admin') gèrent tous les profils.
     match /utilisateurs/{uid} {
       allow read: if connecte() && (request.auth.uid == uid || estAdmin());
 
@@ -35,14 +44,14 @@ service cloud.firestore {
         && request.resource.data.nom is string
         && request.resource.data.nom.size() > 0 && request.resource.data.nom.size() <= 60
         && request.resource.data.email == request.auth.token.email
-        && request.resource.data.role == 'ouvrier'
         && request.resource.data.chantiers == []
         && request.resource.data.creeLe == request.time
         && ((request.resource.data.statut == 'salarie' && request.resource.data.agence == null)
             || (request.resource.data.statut == 'interimaire'
                 && request.resource.data.agence in ['e-keep', 'RECRUTOP', 'MARS INTERIM', 'SIM PARIS']))
-        && request.resource.data.codeEntreprise
-             == get(/databases/$(database)/documents/config/inscription).data.code;
+        && request.resource.data.codeEntreprise is string
+        && request.resource.data.codeEntreprise.size() > 0
+        && codeValidePourRole(request.resource.data.codeEntreprise, request.resource.data.role);
 
       allow update, delete: if estAdmin();
     }

@@ -13,21 +13,28 @@ et téléchargent chaque feuille en PDF.
 
 1. **Règles de sécurité** : copier le contenu de [`firestore.rules`](firestore.rules) dans la console
    Firebase, *Firestore Database → Règles*, puis **Publier**. À refaire à chaque modification du fichier.
-2. **Code d'entreprise** : dans *Firestore Database → Données*, créer la collection `config`,
-   un document d'ID `inscription`, avec un champ `code` (type *string*) contenant le code
-   à donner aux ouvriers. Pour changer le code, il suffit de modifier ce champ.
+2. **Codes d'entreprise** : dans *Firestore Database → Données*, collection `config`,
+   document `inscription`, deux champs de type *string* :
+   - `code` : le code à donner aux ouvriers (crée un compte ouvrier) ;
+   - `codeAdmin` : le code réservé aux directeurs (crée un compte directeur).
+
+   Majuscules et chiffres uniquement, et deux codes différents. Pour changer un code, il suffit
+   de modifier le champ : les comptes déjà créés ne sont pas touchés.
 3. **Domaine autorisé** : *Authentication → Paramètres → Domaines autorisés*, ajouter
    `bouvier-84.github.io`.
 
 ## Comptes directeurs
 
-Un directeur crée d'abord son compte normalement depuis le site (avec le code d'entreprise),
-puis, dans la console Firebase, *Firestore Database → Données → utilisateurs → (son document)*,
-on remplace la valeur du champ `role` : `ouvrier` → `admin`.
+Un directeur crée son compte depuis le site en saisissant le **code directeur** (`codeAdmin`).
+Ce code donne accès à toutes les feuilles d'heure : il ne doit circuler qu'entre directeurs,
+et il faut le changer s'il a pu être divulgué.
+
+Il reste possible de passer un compte existant en directeur à la main : dans
+*Firestore Database → Données → utilisateurs → (son document)*, champ `role` : `ouvrier` → `admin`.
 
 ## Données
 
-- `config/inscription` : `{ code }`, lisible uniquement par les directeurs.
+- `config/inscription` : `{ code, codeAdmin }`, lisible uniquement par les directeurs.
 - `utilisateurs/{uid}` : `prenom`, `nom`, `email`, `statut` (`salarie` | `interimaire`), `agence`
   (agence d'intérim ou `null`), `role` (`ouvrier` | `admin`), `chantiers` (chantiers assignés), `creeLe`.
 
