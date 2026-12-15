@@ -32,15 +32,15 @@ et il faut le changer s'il a pu être divulgué.
 Il reste possible de passer un compte existant en directeur à la main : dans
 *Firestore Database → Données → utilisateurs → (son document)*, champ `role` : `ouvrier` → `admin`.
 
-## Chantiers (en attendant l'espace directeur)
+## Espace directeur
 
-Tant que l'écran de gestion des chantiers n'existe pas, ils se créent dans la console :
-
-1. *Firestore → Données → Commencer une collection* : `chantiers`. Pour chaque chantier,
-   un document (ID automatique) avec les champs `nom` (*string*, ex. « Aérogare des invalides »),
-   `numero` (*string*, ex. « 1595 ») et `actif` (*boolean*, `true`).
-2. Pour assigner des chantiers à un ouvrier : *utilisateurs → (son document) → champ `chantiers`*,
-   ajouter dans le tableau l'**ID du document** de chaque chantier (type *string*).
+- **Feuilles** : « À traiter » (feuilles envoyées, toutes semaines) ou « Par semaine »
+  (avec la liste des ouvriers qui n'ont pas encore envoyé), filtre par chantier. Une feuille
+  s'affiche comme le relevé Excel ; le directeur peut la valider, la corriger lui-même
+  (l'ouvrier voit les corrections en vert) ou la renvoyer pour correction avec un message.
+- **Chantiers** : création, modification, archivage.
+- **Ouvriers** : choix des chantiers de chaque ouvrier.
+- **Codes** : codes d'inscription ouvrier et directeur.
 
 ## Données
 
@@ -52,8 +52,10 @@ Tant que l'écran de gestion des chantiers n'existe pas, ils se créent dans la 
   - en-tête copiée du profil : `ouvrierId`, `prenom`, `nom`, `statut`, `agence` ; `annee`, `semaine`, `lundi` ;
   - `etat` : `brouillon` → `envoyee` → (`a_corriger` → `envoyee`) → `validee` ;
   - `jours` : 7 jours (lundi → dimanche), chacun `{ lignes: [{ chantierId, chantierNom, heures, phases: { code: texte } }], accessoires: [...] }` ;
-  - `remarques`, `messageCorrection` (écrit par le directeur), `versionOuvrier` (copie de la saisie
-    au moment de l'envoi, pour afficher en vert les corrections du directeur), `envoyeeLe`, `majLe`.
+  - `remarques`, `messageCorrection` (écrit par le directeur), `envoyeeLe`, `majLe` ;
+  - `versionOuvrier` (copie de la saisie au moment de l'envoi) et `versionCorrigee` (copie après
+    correction par un directeur) : leurs différences sont affichées en vert à l'ouvrier ;
+  - `corrigeePar`, `corrigeeLe`, `validePar`, `valideeLe`.
 
 ## Développement
 

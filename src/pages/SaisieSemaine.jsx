@@ -6,7 +6,8 @@ import { db } from '../firebase.js';
 import { ACCESSOIRES, ETATS, JOURS } from '../constantes.js';
 import { messageErreur } from '../erreurs.js';
 import {
-  afficherHeures, datesSemaine, heuresSemaine, idFeuille, joursPourAfficher,
+  afficherHeures, corrections as calculerCorrections, datesSemaine, heuresSemaine, idFeuille,
+  joursPourAfficher,
   joursPourEnregistrer, nouvelleFeuille, problemes, totaux,
 } from '../feuille.js';
 import {
@@ -170,6 +171,7 @@ export default function SaisieSemaine({ profil }) {
     setLundi(nouveauLundi);
   };
 
+  const corr = feuille ? calculerCorrections(feuille) : null;
   const { semaine } = semaineISO(lundi);
   const dates = datesSemaine(lundi);
   const aujourdhui = dateISO(new Date());
@@ -221,6 +223,12 @@ export default function SaisieSemaine({ profil }) {
             <p className="info">Feuille validée par votre responsable.</p>
           )}
 
+          {corr?.auMoinsUne && (
+            <p className="legende-corrige">
+              <span className="pastille-corrige">En vert</span> ce que votre responsable a corrigé.
+            </p>
+          )}
+
           {modifiable && chantiers.length === 0 && (
             <p className="erreur">
               Aucun chantier ne vous est encore assigné : vous ne pouvez pas saisir d'heures.
@@ -240,6 +248,7 @@ export default function SaisieSemaine({ profil }) {
                 modifiable={modifiable && chantiers.length > 0}
                 ouvertParDefaut={dateISO(dates[i]) === aujourdhui || (!cetteSemaine && i === 0)}
                 onChange={majJour(i)}
+                corrections={corr?.jours[i]}
               />
             ))}
           </div>
@@ -249,6 +258,7 @@ export default function SaisieSemaine({ profil }) {
           <label className="champ remarques">
             <span className="champ-label">Remarques particulières</span>
             <textarea rows={3} value={feuille.remarques} disabled={!modifiable}
+              className={corr?.remarques ? 'corrige' : ''}
               onChange={(e) => { const v = e.target.value; modifier((f) => ({ ...f, remarques: v })); }} />
           </label>
 

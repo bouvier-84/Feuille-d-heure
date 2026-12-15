@@ -4,7 +4,9 @@ import { afficherHeures, heuresJour, heuresLigne, jourRempli, ligneVide } from '
 
 // Une journée de la feuille : une ou plusieurs lignes (chantier + heures + phases)
 // et les accessoires cochés.
-export default function Jour({ nom, date, jour, veille, chantiers, modifiable, ouvertParDefaut, onChange }) {
+export default function Jour({
+  nom, date, jour, veille, chantiers, modifiable, ouvertParDefaut, onChange, corrections,
+}) {
   const [ouvert, setOuvert] = useState(ouvertParDefaut);
   const idContenu = useId();
   const total = heuresJour(jour);
@@ -33,11 +35,12 @@ export default function Jour({ nom, date, jour, veille, chantiers, modifiable, o
     });
 
   return (
-    <section className={`jour ${ouvert ? 'ouvert' : ''} ${rempli ? 'rempli' : ''}`}>
+    <section className={`jour ${ouvert ? 'ouvert' : ''} ${rempli ? 'rempli' : ''} ${corrections?.modifie ? 'jour-corrige' : ''}`}>
       <button className="jour-entete" onClick={() => setOuvert((o) => !o)}
         aria-expanded={ouvert} aria-controls={idContenu}>
         <span className="jour-nom">
           <strong>{nom}</strong> <span className="jour-date">{date}</span>
+          {corrections?.modifie && <span className="pastille-corrige">Corrigé</span>}
           {!ouvert && resume && <span className="jour-resume">{resume}</span>}
         </span>
         <span className="jour-total">{total ? `${afficherHeures(total)} h` : '–'}</span>
@@ -61,8 +64,13 @@ export default function Jour({ nom, date, jour, veille, chantiers, modifiable, o
               numero={jour.lignes.length > 1 ? i + 1 : null}
               onChange={(l) => majLigne(i, l)}
               onSupprimer={jour.lignes.length > 1 ? () => supprimerLigne(i) : null}
+              corrections={corrections?.lignes[i]}
             />
           ))}
+
+          {corrections?.retraits.length > 0 && (
+            <p className="retraits">Retiré par votre responsable : {corrections.retraits.join(', ')}</p>
+          )}
 
           {modifiable && chantiers.length > 1 && (
             <button className="lien lien-gauche" onClick={ajouterLigne}>
@@ -74,7 +82,8 @@ export default function Jour({ nom, date, jour, veille, chantiers, modifiable, o
             <legend>Accessoires</legend>
             <div className="puces">
               {ACCESSOIRES.filter((a) => modifiable || jour.accessoires.includes(a.cle)).map((a) => (
-                <label key={a.cle} className={`puce ${jour.accessoires.includes(a.cle) ? 'cochee' : ''}`}>
+                <label key={a.cle}
+                  className={`puce ${jour.accessoires.includes(a.cle) ? 'cochee' : ''} ${corrections?.accessoires[a.cle] ? 'corrige' : ''}`}>
                   <input type="checkbox" checked={jour.accessoires.includes(a.cle)}
                     disabled={!modifiable} onChange={() => basculerAccessoire(a.cle)} />
                   {a.nom}
@@ -89,11 +98,12 @@ export default function Jour({ nom, date, jour, veille, chantiers, modifiable, o
   );
 }
 
-function Ligne({ ligne, chantiers, modifiable, numero, onChange, onSupprimer }) {
+function Ligne({ ligne, chantiers, modifiable, numero, onChange, onSupprimer, corrections }) {
   const id = useId();
   const h = heuresLigne(ligne);
   const phasesCochees = Object.keys(ligne.phases);
-  const [phasesOuvertes, setPhasesOuvertes] = useState(phasesCochees.length > 0);
+  const phasesCorrigees = Object.keys(corrections?.phases || {});
+  const [phasesOuvertes, setPhasesOuvertes] = useState(phasesCochees.length > 0 && phasesCorrigees.length > 0);
 
   // Le chantier enregistré peut ne plus être assigné : on le garde dans la liste.
   const options = ligne.chantierId && !chantiers.some((c) => c.id === ligne.chantierId)
@@ -126,6 +136,7 @@ function Ligne({ ligne, chantiers, modifiable, numero, onChange, onSupprimer }) 
         <div className="champ ligne-chantier">
           <label className="champ-label" htmlFor={`${id}-c`}>Chantier</label>
           <select id={`${id}-c`} value={ligne.chantierId} disabled={!modifiable}
+            className={corrections?.chantier ? 'corrige' : ''}
             onChange={(e) => choisirChantier(e.target.value)}>
             <option value="">Choisir…</option>
             {options.map((c) => (
@@ -137,6 +148,7 @@ function Ligne({ ligne, chantiers, modifiable, numero, onChange, onSupprimer }) 
           <label className="champ-label" htmlFor={`${id}-h`}>Heures</label>
           <input id={`${id}-h`} inputMode="decimal" placeholder="0" value={ligne.saisie}
             disabled={!modifiable} aria-invalid={Number.isNaN(h) || undefined}
+            className={corrections?.heures ? 'corrige' : ''}
             onChange={(e) => onChange({ ...ligne, saisie: e.target.value })} />
         </div>
       </div>
@@ -149,7 +161,7 @@ function Ligne({ ligne, chantiers, modifiable, numero, onChange, onSupprimer }) 
           <span aria-hidden="true">{phasesOuvertes ? '▴' : '▾'}</span>
         </button>
         {!phasesOuvertes && phasesCochees.length > 0 && (
-          <p className="phases-resume">
+          <p className={`phases-resume ${phasesCorrigees.length ? 'corrige-texte' : ''}`}>
             {PHASES.filter((p) => p.code in ligne.phases)
               .map((p) => `${p.code} ${p.nom}${ligne.phases[p.code] ? ` : ${ligne.phases[p.code]}` : ''}`)
               .join(' · ')}
@@ -160,7 +172,7 @@ function Ligne({ ligne, chantiers, modifiable, numero, onChange, onSupprimer }) 
             {PHASES.filter((p) => modifiable || p.code in ligne.phases).map((p) => {
               const cochee = p.code in ligne.phases;
               return (
-                <li key={p.code} className={cochee ? 'cochee' : ''}>
+                <li key={p.code} className={`${cochee ? 'cochee' : ''} ${corrections?.phases[p.code] ? 'corrige' : ''}`}>
                   <label className="case">
                     <input type="checkbox" checked={cochee} disabled={!modifiable}
                       onChange={() => basculerPhase(p.code)} />

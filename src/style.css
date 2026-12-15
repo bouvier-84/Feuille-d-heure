@@ -371,6 +371,123 @@ button, input, select { font: inherit; }
   animation: tourne 0.8s linear infinite;
 }
 
+/* ---------- Espace directeur ---------- */
+.contenu-large { max-width: 1000px; }
+.onglets-app {
+  display: flex; gap: 4px; overflow-x: auto;
+  margin: -16px -12px 16px; padding: 0 12px;
+  background: var(--blanc); border-bottom: 1px solid var(--bordure);
+}
+.onglets-app button {
+  flex: none; padding: 14px 14px 11px;
+  background: none; border: 0; border-bottom: 3px solid transparent;
+  font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.06em;
+  color: var(--gris); cursor: pointer;
+}
+.onglets-app button.actif { color: var(--titre); font-weight: 700; border-bottom-color: var(--orange); }
+
+.segmente { display: flex; margin-bottom: 12px; border: 1px solid var(--titre); border-radius: var(--rayon); overflow: hidden; }
+.segmente button {
+  flex: 1; height: 44px; background: var(--blanc); border: 0;
+  font-size: 0.9rem; color: var(--titre); cursor: pointer;
+}
+.segmente button + button { border-left: 1px solid var(--titre); }
+.segmente button.actif { background: var(--noir); color: var(--blanc); font-weight: 700; }
+.filtre { margin-top: 12px; }
+
+.titre-section {
+  margin: 24px 0 8px; font-size: 0.85rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.06em; color: var(--gris);
+}
+.carte-large { max-width: none; }
+.formulaire-ligne h2 { font-size: 1.2rem; margin-bottom: 12px; }
+.rangee-large { flex: 2; }
+.rangee-etroit { flex: 1; }
+
+.liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.element {
+  background: var(--blanc); border: 1px solid var(--bordure); border-radius: var(--rayon);
+  padding: 12px;
+}
+.element.archive { opacity: 0.6; }
+.element-ligne { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.element-texte { display: flex; flex-direction: column; min-width: 0; }
+.element-texte strong { color: var(--titre); }
+.numero { font-size: 0.85rem; color: var(--gris); }
+.sous-texte { font-size: 0.85rem; color: var(--texte); }
+.sous-texte.alerte { color: var(--orange-fonce); }
+.element:has(.element-bouton) { padding: 0; }
+.element-bouton {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  width: 100%; padding: 12px;
+  background: none; border: 0; text-align: left; cursor: pointer; color: inherit; font: inherit;
+}
+.element-bouton:disabled { cursor: default; }
+.element-droite { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: none; }
+.element-droite strong { color: var(--titre); }
+.element-detail { padding: 0 12px 12px; border-top: 1px solid var(--bordure); }
+.actions { display: flex; align-items: center; gap: 16px; flex: none; }
+.bouton-petit { width: auto; height: 40px; padding: 0 16px; margin: 0; }
+
+/* Détail d'une feuille */
+.retour { margin: 0 0 12px; }
+.feuille-entete { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+.feuille-entete h1 { font-size: 1.6rem; margin: 0; }
+.feuille-entete .aide-texte { margin: 4px 0 0; }
+
+.tableau-defilant {
+  overflow-x: auto; -webkit-overflow-scrolling: touch;
+  background: var(--blanc); border: 1px solid var(--bordure); border-radius: var(--rayon);
+}
+.tableau-semaine { width: 100%; min-width: 760px; border-collapse: collapse; font-size: 0.9rem; }
+.tableau-semaine th, .tableau-semaine td { padding: 8px; border-bottom: 1px solid var(--bordure); vertical-align: top; text-align: left; }
+.tableau-semaine thead th {
+  background: var(--fond); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--titre);
+}
+.tableau-semaine thead small { display: block; font-weight: 400; color: var(--gris); text-transform: none; }
+.tableau-semaine .col-chantier { width: 22%; color: var(--titre); }
+.tableau-semaine .col-phases { width: 28%; font-size: 0.85rem; }
+.tableau-semaine .col-jour, .tableau-semaine .col-total { text-align: center; white-space: nowrap; }
+.tableau-semaine .col-total { font-weight: 700; color: var(--titre); background: #fcfcfd; }
+.tableau-semaine .ligne-total th, .tableau-semaine .ligne-total td {
+  font-weight: 700; color: var(--titre); border-top: 2px solid var(--titre);
+}
+.tableau-semaine .ligne-accessoire th { font-weight: 400; color: var(--texte); }
+.phase-precision { color: var(--gris); }
+.total-feuille { text-align: right; margin: 8px 0 0; }
+.total-feuille strong { font-size: 1.2rem; color: var(--titre); }
+
+.remarques-lecture { margin-top: 16px; }
+.remarques-lecture h2 { font-size: 0.85rem; font-weight: 700; color: var(--titre); margin-bottom: 4px; }
+.remarques-lecture p { margin: 0; white-space: pre-wrap; }
+.carte textarea, .champ textarea {
+  width: 100%; padding: 10px 12px; border: 1px solid #c9cacc; border-radius: var(--rayon);
+  font: inherit; font-size: 16px; resize: vertical;
+}
+.actions-feuille { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.actions-feuille .bouton, .actions-feuille .bouton-secondaire { width: auto; flex: 1 1 200px; margin: 0; height: 50px; }
+.actions-feuille .lien { flex-basis: 100%; }
+.bouton-valider { background: #1e6b34; }
+
+/* Corrections du directeur, visibles par l'ouvrier */
+:root { --vert: #1e7e3e; --vert-fond: #e7f6ec; }
+.champ select.corrige, .champ input.corrige, textarea.corrige {
+  border-color: var(--vert); background: var(--vert-fond) !important; color: var(--vert) !important; font-weight: 700;
+}
+.puce.corrige { border-color: var(--vert); background: var(--vert); color: var(--blanc); }
+.phases-liste li.corrige { background: var(--vert-fond); }
+.phases-liste li.corrige .case, .phases-liste li.corrige .phase-texte { color: var(--vert); font-weight: 700; }
+.phases-liste li.corrige .phase-texte { border-color: var(--vert); }
+.corrige-texte { color: var(--vert); font-weight: 700; }
+.jour.jour-corrige { border-left-color: var(--vert); }
+.pastille-corrige {
+  display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px;
+  background: var(--vert-fond); color: var(--vert); font-size: 0.75rem; font-weight: 700; vertical-align: middle;
+}
+.legende-corrige { margin: 0 0 12px; font-size: 0.9rem; }
+.legende-corrige .pastille-corrige { margin: 0 4px 0 0; }
+.retraits { margin: 12px 0 0; padding: 8px 10px; background: var(--vert-fond); color: var(--vert); font-size: 0.85rem; border-radius: var(--rayon); }
+
 .chargement {
   position: fixed; top: 50%; left: 50%;
   width: 32px; height: 32px; margin: -16px;
@@ -381,3 +498,18 @@ button, input, select { font: inherit; }
 }
 @keyframes tourne { to { transform: rotate(360deg); } }
 .contenu .carte p { margin: 0; }
+
+/* Tableau de la semaine sur téléphone : colonne Chantier figée, phases resserrées */
+.indice-defilement { display: none; margin: 0 0 6px; font-size: 0.8rem; color: var(--gris); text-align: right; }
+@media (max-width: 760px) {
+  .indice-defilement { display: block; }
+  .tableau-semaine { min-width: 640px; font-size: 0.85rem; }
+  .tableau-semaine th, .tableau-semaine td { padding: 6px; }
+  .tableau-semaine .col-chantier {
+    position: sticky; left: 0; z-index: 1;
+    width: 120px; min-width: 120px; max-width: 120px;
+    background: var(--blanc); box-shadow: 1px 0 0 var(--bordure);
+  }
+  .tableau-semaine thead .col-chantier { background: var(--fond); }
+  .tableau-semaine .col-phases { width: 150px; min-width: 150px; font-size: 0.8rem; }
+}

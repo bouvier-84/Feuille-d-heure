@@ -3,6 +3,7 @@ import { auth } from '../firebase.js';
 import { STATUTS } from '../constantes.js';
 import Logo from '../composants/Logo.jsx';
 import SaisieSemaine from './SaisieSemaine.jsx';
+import EspaceDirecteur from './EspaceDirecteur.jsx';
 
 export default function Accueil({ profil }) {
   const admin = profil.role === 'admin';
@@ -22,14 +23,9 @@ export default function Accueil({ profil }) {
           <button className="lien" onClick={() => signOut(auth)}>Déconnexion</button>
         </div>
       </header>
-      <main className="contenu">
+      <main className={`contenu ${admin ? 'contenu-large' : ''}`}>
         {admin ? (
-          <>
-            <h1>Espace directeur</h1>
-            <div className="carte">
-              <p>Le tableau de bord des feuilles d’heure arrive bientôt.</p>
-            </div>
-          </>
+          <EspaceDirecteur profil={profil} />
         ) : (
           <SaisieSemaine profil={profil} />
         )}
