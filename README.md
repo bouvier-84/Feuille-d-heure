@@ -38,6 +38,11 @@ Il reste possible de passer un compte existant en directeur à la main : dans
   (avec la liste des ouvriers qui n'ont pas encore envoyé), filtre par chantier. Une feuille
   s'affiche comme le relevé Excel ; le directeur peut la valider, la corriger lui-même
   (l'ouvrier voit les corrections en vert) ou la renvoyer pour correction avec un message.
+- **PDF** : bouton « Télécharger le PDF » sur chaque feuille, et « Télécharger les feuilles
+  en PDF » dans la vue par semaine (une page par ouvrier, filtrable par chantier). Format A4
+  paysage repris du relevé Excel ; en-tête Atelier Bouvier pour les salariés, nom de l'agence
+  pour les intérimaires ; seuls les phases et accessoires cochés y figurent. Le PDF est créé
+  dans le navigateur, rien n'est stocké.
 - **Chantiers** : création, modification, archivage.
 - **Ouvriers** : choix des chantiers de chaque ouvrier.
 - **Codes** : codes d'inscription ouvrier et directeur.

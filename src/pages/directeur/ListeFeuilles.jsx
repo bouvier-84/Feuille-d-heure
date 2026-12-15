@@ -5,6 +5,7 @@ import { ETATS, STATUTS } from '../../constantes.js';
 import { messageErreur } from '../../erreurs.js';
 import { afficherHeures, heuresSemaine } from '../../feuille.js';
 import { ajouterJours, dateISO, depuisISO, libelleSemaine, lundiDe, semaineISO } from '../../semaines.js';
+import { telechargerPDF } from '../../pdf.js';
 
 // Liste des feuilles pour les directeurs : « à traiter » (envoyées, toutes
 // semaines) ou semaine par semaine, filtrables par chantier.
@@ -14,6 +15,7 @@ export default function ListeFeuilles({ vue, setVue, lundi, setLundi, onOuvrir }
   const [chantiers, setChantiers] = useState([]);
   const [chantier, setChantier] = useState('');
   const [erreur, setErreur] = useState('');
+  const [pdf, setPdf] = useState(false);
   const { annee, semaine } = semaineISO(lundi);
 
   useEffect(() => {
@@ -49,6 +51,19 @@ export default function ListeFeuilles({ vue, setVue, lundi, setLundi, onOuvrir }
       .sort((a, b) => `${a.nom} ${a.prenom}`.localeCompare(`${b.nom} ${b.prenom}`, 'fr'))
     : [];
   const envoyees = liste.filter((f) => f.etat !== 'brouillon');
+
+  async function pdfSemaine() {
+    setPdf(true);
+    setErreur('');
+    try {
+      const nomChantier = chantiers.find((c) => c.id === chantier)?.nom;
+      const suffixe = nomChantier ? `_${nomChantier.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9-]+/g, '-')}` : '';
+      await telechargerPDF(envoyees, `heures_S${String(semaine).padStart(2, '0')}_${annee}${suffixe}.pdf`);
+    } catch {
+      setErreur('Le PDF n’a pas pu être créé. Réessayez.');
+    }
+    setPdf(false);
+  }
 
   return (
     <div>
@@ -91,6 +106,11 @@ export default function ListeFeuilles({ vue, setVue, lundi, setLundi, onOuvrir }
           )}
           {vue === 'semaine' && envoyees.length === 0 && (
             <p className="aide-texte">Aucune feuille envoyée pour cette semaine.</p>
+          )}
+          {vue === 'semaine' && envoyees.length > 0 && (
+            <button className="bouton-secondaire bouton-pdf-semaine" onClick={pdfSemaine} disabled={pdf}>
+              {pdf ? 'Création du PDF…' : `Télécharger les ${envoyees.length} feuille${envoyees.length > 1 ? 's' : ''} en PDF`}
+            </button>
           )}
           <ul className="liste">
             {(vue === 'semaine' ? envoyees : liste).map((f) => (

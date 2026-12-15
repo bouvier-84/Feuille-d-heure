@@ -513,3 +513,8 @@ button, input, select { font: inherit; }
   .tableau-semaine thead .col-chantier { background: var(--fond); }
   .tableau-semaine .col-phases { width: 150px; min-width: 150px; font-size: 0.8rem; }
 }
+
+/* Boutons PDF */
+.feuille-entete-droite { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex: none; }
+.bouton-pdf { width: auto; height: 40px; margin: 0; padding: 0 14px; }
+.bouton-pdf-semaine { margin: 0 0 12px; }

@@ -9,6 +9,7 @@ import {
 import { depuisISO, jourCourt, libelleSemaine } from '../../semaines.js';
 import Jour from '../../composants/Jour.jsx';
 import TableauSemaine from '../../composants/TableauSemaine.jsx';
+import { nomFichier, telechargerPDF } from '../../pdf.js';
 
 export default function FeuilleDirecteur({ id, profil, onRetour }) {
   const [feuille, setFeuille] = useState(null);
@@ -18,6 +19,7 @@ export default function FeuilleDirecteur({ id, profil, onRetour }) {
   const [erreur, setErreur] = useState('');
   const [problemesEdition, setProblemesEdition] = useState([]);
   const [envoi, setEnvoi] = useState(false);
+  const [pdf, setPdf] = useState(false);
   const ref = doc(db, 'feuilles', id);
 
   useEffect(() => onSnapshot(ref,
@@ -44,6 +46,17 @@ export default function FeuilleDirecteur({ id, profil, onRetour }) {
       setErreur(messageErreur(err));
     }
     setEnvoi(false);
+  }
+
+  async function pdfFeuille() {
+    setPdf(true);
+    setErreur('');
+    try {
+      await telechargerPDF([feuille], nomFichier(feuille));
+    } catch {
+      setErreur('Le PDF n’a pas pu être créé. Réessayez.');
+    }
+    setPdf(false);
   }
 
   const commencerEdition = () => {
@@ -82,7 +95,14 @@ export default function FeuilleDirecteur({ id, profil, onRetour }) {
             Semaine {feuille.semaine} ({libelleSemaine(dates[0])} {feuille.annee})
           </p>
         </div>
-        <span className={`badge badge-${feuille.etat}`}>{ETATS[feuille.etat]}</span>
+        <div className="feuille-entete-droite">
+          <span className={`badge badge-${feuille.etat}`}>{ETATS[feuille.etat]}</span>
+          {!edition && (
+            <button className="bouton-secondaire bouton-pdf" onClick={pdfFeuille} disabled={pdf}>
+              {pdf ? 'Création…' : 'Télécharger le PDF'}
+            </button>
+          )}
+        </div>
       </header>
 
       {feuille.etat === 'brouillon' && (
