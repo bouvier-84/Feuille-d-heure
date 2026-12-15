@@ -55,5 +55,59 @@ service cloud.firestore {
 
       allow update, delete: if estAdmin();
     }
+
+    // Chantiers : créés et modifiés par les directeurs, lisibles par tous les
+    // comptes connectés (l'ouvrier ne voit dans l'appli que ses chantiers assignés).
+    // Champs : nom, numero, actif.
+    match /chantiers/{chantierId} {
+      allow read: if connecte();
+      allow write: if estAdmin();
+    }
+
+    // Feuilles d'heure : une par ouvrier et par semaine, identifiant
+    // « <uid>_<année>-S<semaine> ». États : brouillon → envoyee → (a_corriger →
+    // envoyee) → validee.
+    match /feuilles/{feuilleId} {
+      function proprietaire() {
+        return connecte() && feuilleId.split('_')[0] == request.auth.uid;
+      }
+      function profil() {
+        return get(/databases/$(database)/documents/utilisateurs/$(request.auth.uid)).data;
+      }
+
+      allow get: if proprietaire() || estAdmin();
+      allow list: if (connecte() && resource.data.ouvrierId == request.auth.uid) || estAdmin();
+
+      // L'ouvrier crée sa feuille en brouillon, avec les informations de son profil.
+      allow create: if proprietaire()
+        && feuilleId.matches(request.auth.uid + '_[0-9]{4}-S[0-9]{2}')
+        && request.resource.data.keys().hasOnly(
+             ['ouvrierId', 'prenom', 'nom', 'statut', 'agence', 'annee', 'semaine', 'lundi',
+              'etat', 'jours', 'remarques', 'messageCorrection', 'majLe'])
+        && request.resource.data.ouvrierId == request.auth.uid
+        && request.resource.data.prenom == profil().prenom
+        && request.resource.data.nom == profil().nom
+        && request.resource.data.statut == profil().statut
+        && request.resource.data.agence == profil().agence
+        && request.resource.data.etat == 'brouillon'
+        && request.resource.data.messageCorrection == ''
+        && request.resource.data.jours is list && request.resource.data.jours.size() == 7
+        && request.resource.data.remarques is string && request.resource.data.remarques.size() <= 2000
+        && request.resource.data.majLe == request.time;
+
+      // L'ouvrier modifie sa feuille tant qu'elle est en brouillon ou à corriger,
+      // et peut l'envoyer. Il ne peut ni la valider ni toucher au message du directeur.
+      allow update: if proprietaire()
+        && resource.data.etat in ['brouillon', 'a_corriger']
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+             ['jours', 'remarques', 'majLe', 'etat', 'envoyeeLe', 'versionOuvrier'])
+        && (request.resource.data.etat == resource.data.etat || request.resource.data.etat == 'envoyee')
+        && request.resource.data.jours is list && request.resource.data.jours.size() == 7
+        && request.resource.data.remarques is string && request.resource.data.remarques.size() <= 2000
+        && request.resource.data.majLe == request.time;
+
+      // Les directeurs peuvent tout faire : corriger, renvoyer, valider.
+      allow update, delete: if estAdmin();
+    }
   }
 }

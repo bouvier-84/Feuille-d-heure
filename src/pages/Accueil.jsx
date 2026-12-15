@@ -2,31 +2,37 @@ import { signOut } from 'firebase/auth';
 import { auth } from '../firebase.js';
 import { STATUTS } from '../constantes.js';
 import Logo from '../composants/Logo.jsx';
+import SaisieSemaine from './SaisieSemaine.jsx';
 
-// Page provisoire après connexion : les espaces ouvrier et directeur
-// seront construits aux prochaines étapes.
 export default function Accueil({ profil }) {
   const admin = profil.role === 'admin';
   return (
     <div className="ecran-app">
       <header className="barre">
         <Logo className="logo-petit" />
-        <button className="lien" onClick={() => signOut(auth)}>Se déconnecter</button>
+        <div className="barre-droite">
+          <span className="barre-nom">
+            {profil.prenom} {profil.nom}
+            <small>
+              {admin
+                ? 'Directeur'
+                : `${STATUTS[profil.statut]}${profil.agence ? ` · ${profil.agence}` : ''}`}
+            </small>
+          </span>
+          <button className="lien" onClick={() => signOut(auth)}>Déconnexion</button>
+        </div>
       </header>
       <main className="contenu">
-        <h1>Bonjour {profil.prenom}</h1>
-        <p className="aide-texte">
-          {admin
-            ? 'Espace directeur'
-            : `${STATUTS[profil.statut]}${profil.agence ? ` · ${profil.agence}` : ''}`}
-        </p>
-        <div className="carte">
-          <p>
-            {admin
-              ? 'Le tableau de bord des feuilles d’heure arrive bientôt.'
-              : 'Votre espace de saisie des heures arrive bientôt.'}
-          </p>
-        </div>
+        {admin ? (
+          <>
+            <h1>Espace directeur</h1>
+            <div className="carte">
+              <p>Le tableau de bord des feuilles d’heure arrive bientôt.</p>
+            </div>
+          </>
+        ) : (
+          <SaisieSemaine profil={profil} />
+        )}
       </main>
     </div>
   );

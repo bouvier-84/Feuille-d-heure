@@ -32,11 +32,28 @@ et il faut le changer s'il a pu être divulgué.
 Il reste possible de passer un compte existant en directeur à la main : dans
 *Firestore Database → Données → utilisateurs → (son document)*, champ `role` : `ouvrier` → `admin`.
 
+## Chantiers (en attendant l'espace directeur)
+
+Tant que l'écran de gestion des chantiers n'existe pas, ils se créent dans la console :
+
+1. *Firestore → Données → Commencer une collection* : `chantiers`. Pour chaque chantier,
+   un document (ID automatique) avec les champs `nom` (*string*, ex. « Aérogare des invalides »),
+   `numero` (*string*, ex. « 1595 ») et `actif` (*boolean*, `true`).
+2. Pour assigner des chantiers à un ouvrier : *utilisateurs → (son document) → champ `chantiers`*,
+   ajouter dans le tableau l'**ID du document** de chaque chantier (type *string*).
+
 ## Données
 
 - `config/inscription` : `{ code, codeAdmin }`, lisible uniquement par les directeurs.
 - `utilisateurs/{uid}` : `prenom`, `nom`, `email`, `statut` (`salarie` | `interimaire`), `agence`
-  (agence d'intérim ou `null`), `role` (`ouvrier` | `admin`), `chantiers` (chantiers assignés), `creeLe`.
+  (agence d'intérim ou `null`), `role` (`ouvrier` | `admin`), `chantiers` (ID des chantiers assignés), `creeLe`.
+- `chantiers/{id}` : `nom`, `numero`, `actif`.
+- `feuilles/{uid}_{année}-S{semaine}` : une feuille par ouvrier et par semaine.
+  - en-tête copiée du profil : `ouvrierId`, `prenom`, `nom`, `statut`, `agence` ; `annee`, `semaine`, `lundi` ;
+  - `etat` : `brouillon` → `envoyee` → (`a_corriger` → `envoyee`) → `validee` ;
+  - `jours` : 7 jours (lundi → dimanche), chacun `{ lignes: [{ chantierId, chantierNom, heures, phases: { code: texte } }], accessoires: [...] }` ;
+  - `remarques`, `messageCorrection` (écrit par le directeur), `versionOuvrier` (copie de la saisie
+    au moment de l'envoi, pour afficher en vert les corrections du directeur), `envoyeeLe`, `majLe`.
 
 ## Développement
 

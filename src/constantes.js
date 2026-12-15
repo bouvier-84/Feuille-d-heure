@@ -6,3 +6,45 @@ export const STATUTS = {
 // Agences d'intérim reprises du modèle Excel. Le nom de l'agence figure
 // dans l'en-tête de la feuille d'heure des intérimaires.
 export const AGENCES = ['e-keep', 'RECRUTOP', 'MARS INTERIM', 'SIM PARIS'];
+
+// Phases reprises du modèle Excel.
+export const PHASES = [
+  { code: '26', nom: 'Installation' },
+  { code: '27', nom: 'Restauration' },
+  { code: '28', nom: 'Biocide' },
+  { code: '29', nom: 'Consolidation' },
+  { code: '30', nom: 'Patine' },
+  { code: '31', nom: 'Dégagement' },
+  { code: '32', nom: 'Laser' },
+  { code: '33', nom: 'Collage' },
+  { code: '34', nom: 'Sculpture' },
+  { code: '35', nom: 'Ragréage' },
+  { code: '36', nom: 'Taille' },
+  { code: '37', nom: 'Pose/Dépose' },
+  { code: '38', nom: 'Moulage' },
+  { code: '40', nom: 'Staff Pose' },
+  { code: '41', nom: 'Gypserie' },
+  { code: '48', nom: 'Réunion' },
+  { code: '57', nom: 'Autre tâche' },
+  { code: '62', nom: 'Modelage' },
+  { code: '66', nom: 'Dossier' },
+];
+export const NOM_PHASE = Object.fromEntries(PHASES.map((p) => [p.code, p.nom]));
+
+// Accessoires (indemnités) cochés jour par jour.
+export const ACCESSOIRES = [
+  { cle: 'repas', nom: 'Repas' },
+  { cle: 'gdHP', nom: 'Grand Déplacement HP' },
+  { cle: 'gdParis', nom: 'Gd Paris' },
+  { cle: 'gdAutres', nom: 'Gd Autres z4 VP 4' },
+];
+
+export const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
+
+// États d'une feuille d'heure.
+export const ETATS = {
+  brouillon: 'Brouillon',
+  envoyee: 'Envoyée',
+  a_corriger: 'À corriger',
+  validee: 'Validée',
+};

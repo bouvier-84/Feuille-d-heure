@@ -1,0 +1,184 @@
+import { useId, useState } from 'react';
+import { ACCESSOIRES, PHASES } from '../constantes.js';
+import { afficherHeures, heuresJour, heuresLigne, jourRempli, ligneVide } from '../feuille.js';
+
+// Une journée de la feuille : une ou plusieurs lignes (chantier + heures + phases)
+// et les accessoires cochés.
+export default function Jour({ nom, date, jour, veille, chantiers, modifiable, ouvertParDefaut, onChange }) {
+  const [ouvert, setOuvert] = useState(ouvertParDefaut);
+  const idContenu = useId();
+  const total = heuresJour(jour);
+  const rempli = jourRempli(jour);
+  const resume = jour.lignes
+    .filter((l) => l.chantierId)
+    .map((l) => l.chantierNom)
+    .join(', ');
+
+  const majLigne = (i, ligne) =>
+    onChange({ ...jour, lignes: jour.lignes.map((l, k) => (k === i ? ligne : l)) });
+  const supprimerLigne = (i) =>
+    onChange({ ...jour, lignes: jour.lignes.filter((_, k) => k !== i) });
+  const ajouterLigne = () => onChange({ ...jour, lignes: [...jour.lignes, ligneVide()] });
+  const basculerAccessoire = (cle) =>
+    onChange({
+      ...jour,
+      accessoires: jour.accessoires.includes(cle)
+        ? jour.accessoires.filter((a) => a !== cle)
+        : [...jour.accessoires, cle],
+    });
+  const copierVeille = () =>
+    onChange({
+      lignes: veille.lignes.map((l) => ({ ...l, phases: { ...l.phases } })),
+      accessoires: [...veille.accessoires],
+    });
+
+  return (
+    <section className={`jour ${ouvert ? 'ouvert' : ''} ${rempli ? 'rempli' : ''}`}>
+      <button className="jour-entete" onClick={() => setOuvert((o) => !o)}
+        aria-expanded={ouvert} aria-controls={idContenu}>
+        <span className="jour-nom">
+          <strong>{nom}</strong> <span className="jour-date">{date}</span>
+          {!ouvert && resume && <span className="jour-resume">{resume}</span>}
+        </span>
+        <span className="jour-total">{total ? `${afficherHeures(total)} h` : '–'}</span>
+        <span className="jour-chevron" aria-hidden="true">▾</span>
+      </button>
+
+      {ouvert && (
+        <div className="jour-contenu" id={idContenu}>
+          {modifiable && !rempli && veille && jourRempli(veille) && (
+            <button className="bouton-secondaire" onClick={copierVeille}>
+              Copier la veille
+            </button>
+          )}
+
+          {jour.lignes.map((ligne, i) => (
+            <Ligne
+              key={i}
+              ligne={ligne}
+              chantiers={chantiers}
+              modifiable={modifiable}
+              numero={jour.lignes.length > 1 ? i + 1 : null}
+              onChange={(l) => majLigne(i, l)}
+              onSupprimer={jour.lignes.length > 1 ? () => supprimerLigne(i) : null}
+            />
+          ))}
+
+          {modifiable && chantiers.length > 1 && (
+            <button className="lien lien-gauche" onClick={ajouterLigne}>
+              + Ajouter un autre chantier ce jour-là
+            </button>
+          )}
+
+          <fieldset className="accessoires">
+            <legend>Accessoires</legend>
+            <div className="puces">
+              {ACCESSOIRES.filter((a) => modifiable || jour.accessoires.includes(a.cle)).map((a) => (
+                <label key={a.cle} className={`puce ${jour.accessoires.includes(a.cle) ? 'cochee' : ''}`}>
+                  <input type="checkbox" checked={jour.accessoires.includes(a.cle)}
+                    disabled={!modifiable} onChange={() => basculerAccessoire(a.cle)} />
+                  {a.nom}
+                </label>
+              ))}
+              {!modifiable && !jour.accessoires.length && <span className="vide">Aucun</span>}
+            </div>
+          </fieldset>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function Ligne({ ligne, chantiers, modifiable, numero, onChange, onSupprimer }) {
+  const id = useId();
+  const h = heuresLigne(ligne);
+  const phasesCochees = Object.keys(ligne.phases);
+  const [phasesOuvertes, setPhasesOuvertes] = useState(phasesCochees.length > 0);
+
+  // Le chantier enregistré peut ne plus être assigné : on le garde dans la liste.
+  const options = ligne.chantierId && !chantiers.some((c) => c.id === ligne.chantierId)
+    ? [...chantiers, { id: ligne.chantierId, nom: ligne.chantierNom }]
+    : chantiers;
+
+  const choisirChantier = (chantierId) => {
+    const c = options.find((x) => x.id === chantierId);
+    onChange({ ...ligne, chantierId, chantierNom: c ? libelleChantier(c) : '' });
+  };
+  const basculerPhase = (code) => {
+    const phases = { ...ligne.phases };
+    if (code in phases) delete phases[code];
+    else phases[code] = '';
+    onChange({ ...ligne, phases });
+  };
+  const textePhase = (code, texte) => onChange({ ...ligne, phases: { ...ligne.phases, [code]: texte } });
+
+  return (
+    <div className="ligne">
+      {numero && (
+        <div className="ligne-entete">
+          <span>Chantier {numero}</span>
+          {modifiable && onSupprimer && (
+            <button className="lien en-ligne" onClick={onSupprimer}>Retirer</button>
+          )}
+        </div>
+      )}
+      <div className="ligne-champs">
+        <div className="champ ligne-chantier">
+          <label className="champ-label" htmlFor={`${id}-c`}>Chantier</label>
+          <select id={`${id}-c`} value={ligne.chantierId} disabled={!modifiable}
+            onChange={(e) => choisirChantier(e.target.value)}>
+            <option value="">Choisir…</option>
+            {options.map((c) => (
+              <option key={c.id} value={c.id}>{c.numero ? libelleChantier(c) : c.nom}</option>
+            ))}
+          </select>
+        </div>
+        <div className="champ ligne-heures">
+          <label className="champ-label" htmlFor={`${id}-h`}>Heures</label>
+          <input id={`${id}-h`} inputMode="decimal" placeholder="0" value={ligne.saisie}
+            disabled={!modifiable} aria-invalid={Number.isNaN(h) || undefined}
+            onChange={(e) => onChange({ ...ligne, saisie: e.target.value })} />
+        </div>
+      </div>
+      {Number.isNaN(h) && <p className="champ-erreur">Exemple : 8 ou 8,75</p>}
+
+      <div className="phases">
+        <button className="phases-entete" onClick={() => setPhasesOuvertes((o) => !o)}
+          aria-expanded={phasesOuvertes}>
+          Phases{phasesCochees.length ? ` (${phasesCochees.length})` : ''}
+          <span aria-hidden="true">{phasesOuvertes ? '▴' : '▾'}</span>
+        </button>
+        {!phasesOuvertes && phasesCochees.length > 0 && (
+          <p className="phases-resume">
+            {PHASES.filter((p) => p.code in ligne.phases)
+              .map((p) => `${p.code} ${p.nom}${ligne.phases[p.code] ? ` : ${ligne.phases[p.code]}` : ''}`)
+              .join(' · ')}
+          </p>
+        )}
+        {phasesOuvertes && (
+          <ul className="phases-liste">
+            {PHASES.filter((p) => modifiable || p.code in ligne.phases).map((p) => {
+              const cochee = p.code in ligne.phases;
+              return (
+                <li key={p.code} className={cochee ? 'cochee' : ''}>
+                  <label className="case">
+                    <input type="checkbox" checked={cochee} disabled={!modifiable}
+                      onChange={() => basculerPhase(p.code)} />
+                    <span className="phase-code">{p.code}</span> {p.nom}
+                  </label>
+                  {cochee && (
+                    <input className="phase-texte" placeholder="Précisez la tâche (facultatif)"
+                      aria-label={`Précision pour ${p.nom}`} value={ligne.phases[p.code]}
+                      disabled={!modifiable} onChange={(e) => textePhase(p.code, e.target.value)} />
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export const libelleChantier = (c) => (c.numero ? `${c.nom} ${c.numero}` : c.nom);
