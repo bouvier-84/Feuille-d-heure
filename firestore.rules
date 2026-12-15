@@ -1,0 +1,50 @@
+rules_version = '2';
+
+// Règles de sécurité de la base Firestore.
+// À copier dans la console Firebase : Firestore Database > Règles > Publier.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function connecte() {
+      return request.auth != null;
+    }
+
+    function estAdmin() {
+      return connecte()
+        && get(/databases/$(database)/documents/utilisateurs/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    // Réglages de l'entreprise. config/inscription contient le champ « code » :
+    // le code d'entreprise demandé à l'inscription. Seuls les directeurs le lisent.
+    match /config/{document} {
+      allow read, write: if estAdmin();
+    }
+
+    // Profils. Un ouvrier crée son propre profil s'il donne le bon code
+    // d'entreprise ; il ne peut pas se donner le rôle admin ni s'assigner des chantiers.
+    // Les directeurs (role == 'admin', mis à la main dans la console) gèrent tous les profils.
+    match /utilisateurs/{uid} {
+      allow read: if connecte() && (request.auth.uid == uid || estAdmin());
+
+      allow create: if connecte()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(
+             ['prenom', 'nom', 'email', 'statut', 'agence', 'role', 'chantiers', 'codeEntreprise', 'creeLe'])
+        && request.resource.data.prenom is string
+        && request.resource.data.prenom.size() > 0 && request.resource.data.prenom.size() <= 60
+        && request.resource.data.nom is string
+        && request.resource.data.nom.size() > 0 && request.resource.data.nom.size() <= 60
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.role == 'ouvrier'
+        && request.resource.data.chantiers == []
+        && request.resource.data.creeLe == request.time
+        && ((request.resource.data.statut == 'salarie' && request.resource.data.agence == null)
+            || (request.resource.data.statut == 'interimaire'
+                && request.resource.data.agence in ['e-keep', 'RECRUTOP', 'MARS INTERIM', 'SIM PARIS']))
+        && request.resource.data.codeEntreprise
+             == get(/databases/$(database)/documents/config/inscription).data.code;
+
+      allow update, delete: if estAdmin();
+    }
+  }
+}

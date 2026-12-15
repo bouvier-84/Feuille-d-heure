@@ -1,11 +1,216 @@
+/* Couleurs reprises du site atelierbouvier.com */
+:root {
+  --orange: #f9991c;
+  --orange-fonce: #b26200; /* orange lisible sur fond blanc (texte, liens) */
+  --noir: #000;
+  --titre: #333;
+  --texte: #4a4e57;
+  --gris: #7c7e7e;
+  --bordure: #e2e2e2;
+  --fond: #f9f9fb;
+  --blanc: #fff;
+  --erreur: #b42318;
+  --rayon: 4px;
+}
+
 * { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  color: #1f2328;
-  background: #f6f7f9;
+  font-family: 'Lato', Arial, Helvetica, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--texte);
+  background: var(--fond);
 }
-.page { max-width: 480px; margin: 0 auto; padding: 48px 20px; }
-h1 { margin: 0 0 8px; font-size: 1.75rem; }
-.muted { color: #59636e; }
-.small { font-size: 0.85rem; }
+h1, h2 { color: var(--titre); font-weight: 300; margin: 0; }
+button, input, select { font: inherit; }
+
+/* ---------- Écran de connexion ---------- */
+.ecran-auth {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 32px 16px 24px;
+}
+.auth-entete { text-align: center; margin-bottom: 24px; }
+.logo { width: 240px; max-width: 80vw; height: auto; display: block; margin: 0 auto 16px; }
+.auth-entete h1 {
+  font-size: 1.1rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--gris);
+}
+.auth-entete h1::after {
+  content: '';
+  display: block;
+  width: 40px;
+  height: 2px;
+  background: var(--orange);
+  margin: 12px auto 0;
+}
+.auth-pied { margin-top: auto; padding-top: 24px; font-size: 0.8rem; color: var(--gris); }
+
+.carte {
+  width: 100%;
+  max-width: 440px;
+  background: var(--blanc);
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon);
+  padding: 24px 20px;
+}
+.carte h2 { font-size: 1.4rem; margin-bottom: 8px; }
+
+.onglets {
+  display: flex;
+  margin: -24px -20px 24px;
+  border-bottom: 1px solid var(--bordure);
+}
+.onglets button {
+  flex: 1;
+  background: none;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  padding: 16px 8px 13px;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--gris);
+  cursor: pointer;
+}
+.onglets button.actif { color: var(--titre); font-weight: 700; border-bottom-color: var(--orange); }
+.onglets button:disabled:not(.actif) { opacity: 0.4; cursor: default; }
+
+/* ---------- Champs ---------- */
+.champ { display: block; margin: 0 0 16px; border: 0; padding: 0; min-width: 0; }
+.champ-label, .champ legend {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--titre);
+  margin-bottom: 6px;
+  padding: 0;
+}
+.champ-aide { display: block; font-size: 0.8rem; color: var(--gris); margin-top: 4px; }
+.champ input, .champ select {
+  width: 100%;
+  height: 48px;
+  padding: 0 12px;
+  border: 1px solid #c9cacc;
+  border-radius: var(--rayon);
+  background: var(--blanc);
+  color: var(--titre);
+  font-size: 16px; /* évite le zoom automatique sur iPhone */
+}
+.champ input:focus, .champ select:focus, .choix-statut label:focus-within {
+  outline: 2px solid var(--orange);
+  outline-offset: 1px;
+  border-color: var(--orange);
+}
+.rangee { display: flex; gap: 12px; }
+.rangee > * { flex: 1; min-width: 0; }
+
+.mdp { position: relative; display: block; }
+.mdp input { padding-right: 84px; }
+.mdp-voir {
+  position: absolute; right: 4px; top: 4px; bottom: 4px;
+  padding: 0 10px;
+  background: none; border: 0;
+  font-size: 0.8rem; color: var(--gris); cursor: pointer;
+}
+
+.choix-statut { display: flex; gap: 8px; }
+.choix-statut label {
+  position: relative;
+  flex: 1;
+  display: flex; align-items: center; justify-content: center;
+  height: 48px;
+  border: 1px solid #c9cacc;
+  border-radius: var(--rayon);
+  cursor: pointer;
+  color: var(--texte);
+  user-select: none;
+}
+.choix-statut input {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%; margin: 0;
+  opacity: 0; pointer-events: none;
+}
+.choix-statut label.actif {
+  border-color: var(--noir);
+  background: var(--noir);
+  color: var(--blanc);
+  font-weight: 700;
+}
+
+/* ---------- Boutons et messages ---------- */
+.bouton {
+  width: 100%;
+  height: 50px;
+  margin-top: 8px;
+  border: 0;
+  border-radius: var(--rayon);
+  background: var(--noir);
+  color: var(--blanc);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.bouton:hover:not(:disabled) { background: var(--orange); color: var(--noir); }
+.bouton:disabled { opacity: 0.6; cursor: default; }
+
+.lien {
+  display: block;
+  margin: 16px auto 0;
+  background: none; border: 0; padding: 4px;
+  color: var(--orange-fonce);
+  font-size: 0.9rem;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.lien.en-ligne { display: inline; margin: 0; padding: 0; }
+
+.erreur {
+  margin: 0 0 8px;
+  padding: 10px 12px;
+  border-left: 3px solid var(--erreur);
+  background: #fdf0ef;
+  color: var(--erreur);
+  font-size: 0.9rem;
+}
+.info {
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  border-left: 3px solid var(--orange);
+  background: #fff7ec;
+  font-size: 0.9rem;
+}
+.aide-texte { margin: 0 0 16px; color: var(--gris); font-size: 0.95rem; }
+
+/* ---------- Application (provisoire) ---------- */
+.barre {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 16px;
+  background: var(--blanc);
+  border-bottom: 1px solid var(--bordure);
+}
+.barre .lien { margin: 0; }
+.logo-petit { height: 40px; width: auto; }
+.contenu { max-width: 640px; margin: 0 auto; padding: 24px 16px; }
+.contenu h1 { font-size: 1.8rem; }
+
+.chargement {
+  position: fixed; top: 50%; left: 50%;
+  width: 32px; height: 32px; margin: -16px;
+  border: 3px solid var(--bordure);
+  border-top-color: var(--orange);
+  border-radius: 50%;
+  animation: tourne 0.8s linear infinite;
+}
+@keyframes tourne { to { transform: rotate(360deg); } }
+.contenu .carte p { margin: 0; }
