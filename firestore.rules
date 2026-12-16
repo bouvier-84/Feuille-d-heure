@@ -129,7 +129,7 @@ service cloud.firestore {
 
     // Demandes de congé payé, RTT ou congé sans solde. Le compagnon crée sa demande
     // (en attente) et peut la retirer tant qu'elle n'a pas reçu de réponse ;
-    // un directeur l'accepte ou la refuse.
+    // un directeur l'accepte ou la refuse ; le secrétariat les consulte.
     match /demandes/{demandeId} {
       function profilDemandeur() {
         return get(/databases/$(database)/documents/utilisateurs/$(request.auth.uid)).data;
@@ -138,7 +138,8 @@ service cloud.firestore {
         return d is string && d.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}');
       }
 
-      allow read: if (connecte() && resource.data.ouvrierId == request.auth.uid) || estAdmin();
+      // Le secrétariat peut les consulter (sans y répondre).
+      allow read: if (connecte() && resource.data.ouvrierId == request.auth.uid) || estAdmin() || estSecretaire();
 
       allow create: if connecte()
         && request.resource.data.keys().hasOnly(

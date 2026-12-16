@@ -36,10 +36,16 @@ Il reste possible de passer un compte existant en directeur à la main : dans
 
 ## Espace secrétariat
 
-La secrétaire crée son compte avec le **code secrétariat**. Elle n'a qu'un écran : la
-recherche (personne, période du … au …, chantier). Elle peut ouvrir une feuille, la télécharger
-en PDF et **corriger les heures** (le compagnon voit la correction en vert), mais pas valider ni
-renvoyer une feuille, ni voir les codes et les demandes de congé.
+La secrétaire crée son compte avec le **code secrétariat**. Elle a deux onglets :
+
+- **Feuilles d'heures** : la recherche (personne, période du … au …, chantier). Elle peut ouvrir
+  une feuille, la télécharger en PDF et **corriger les heures** (le compagnon voit la correction
+  en vert), mais pas valider ni renvoyer une feuille.
+- **Congés** : toutes les demandes, filtrables par personne, type, état et période, avec le
+  total de jours et le PDF (une demande, ou toutes celles affichées en un seul PDF). Elle ne
+  peut pas accepter ni refuser une demande.
+
+Elle ne voit ni les codes, ni les chantiers, ni la gestion des compagnons.
 
 ## Saisie : heures, journée ou demi-journée
 
@@ -101,8 +107,8 @@ assignés au compagnon. Si la semaine contient déjà une saisie, une confirmati
 - **Recherche** : retrouver les feuilles d'une personne, d'une date à une autre, sur un
   chantier (chaque filtre est facultatif), avec le total sur la période et un PDF des
   feuilles trouvées.
-- **Congés** : demandes en attente (accepter ou refuser avec un commentaire) et historique,
-  avec le PDF de chaque demande.
+- **Congés** : les demandes filtrables par personne, type, état (en attente par défaut) et
+  période ; accepter ou refuser avec un commentaire ; PDF d'une demande ou de toute la liste.
 - **Chantiers** : création, modification, archivage.
 - **Compagnons** : choix des chantiers de chaque compagnon.
 - **Codes** : codes d'inscription compagnon, directeur et secrétariat.

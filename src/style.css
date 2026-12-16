@@ -589,3 +589,4 @@ fieldset.champ { border: 0; padding: 0; margin: 0 0 14px; }
 .info-validee .bouton-secondaire { width: auto; margin: 0; padding: 0 16px; }
 .erreur-texte { color: #a12a1f; font-size: 0.85rem; }
 .titre-haut { margin-top: 0; }
+.filtres-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }

@@ -6,7 +6,7 @@ import Chantiers from './directeur/Chantiers.jsx';
 import Ouvriers from './directeur/Ouvriers.jsx';
 import Codes from './directeur/Codes.jsx';
 import Recherche, { filtresParDefaut } from './directeur/Recherche.jsx';
-import Conges from './directeur/Conges.jsx';
+import Conges, { filtresCongesParDefaut } from './directeur/Conges.jsx';
 
 const ONGLETS = [
   { cle: 'feuilles', nom: 'Feuilles' },
@@ -24,6 +24,7 @@ export default function EspaceDirecteur({ profil }) {
   const [vue, setVue] = useState('a_traiter');
   const [lundi, setLundi] = useState(() => lundiDe(new Date()));
   const [filtres, setFiltres] = useState(filtresParDefaut);
+  const [filtresConges, setFiltresConges] = useState(() => filtresCongesParDefaut('en_attente'));
 
   if (feuilleOuverte) {
     return <FeuilleDirecteur id={feuilleOuverte} profil={profil} onRetour={() => setFeuilleOuverte(null)} />;
@@ -45,7 +46,7 @@ export default function EspaceDirecteur({ profil }) {
       {onglet === 'recherche' && (
         <Recherche filtres={filtres} setFiltres={setFiltres} onOuvrir={setFeuilleOuverte} />
       )}
-      {onglet === 'conges' && <Conges profil={profil} />}
+      {onglet === 'conges' && <Conges profil={profil} filtres={filtresConges} setFiltres={setFiltresConges} />}
       {onglet === 'chantiers' && <Chantiers />}
       {onglet === 'ouvriers' && <Ouvriers />}
       {onglet === 'codes' && <Codes />}

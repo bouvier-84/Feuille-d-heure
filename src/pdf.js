@@ -210,9 +210,7 @@ export async function telechargerPDF(feuilles, nom) {
 const propreNom = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9-]+/g, '-');
 export const nomFichierDemande = (d) => `demande_${propreNom(TYPE_DEMANDE[d.type] || d.type)}_${propreNom(d.nom)}_${propreNom(d.prenom)}_${d.du}.pdf`;
 
-export async function telechargerDemande(demande) {
-  const [{ jsPDF }, imageLogo] = await Promise.all([import('jspdf'), logo()]);
-  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+function dessinerDemande(doc, demande, imageLogo) {
   const L = 210;
   const type = TYPE_DEMANDE[demande.type] || demande.type;
 
@@ -266,6 +264,18 @@ export async function telechargerDemande(demande) {
 
   doc.setFont('helvetica', 'normal').setFontSize(8).setTextColor(...GRIS);
   doc.text(`Édité le ${dateLongue(new Date())}`, L - MARGE, 287, { align: 'right' });
-  doc.setProperties({ title: `Demande de congé – ${demande.prenom} ${demande.nom}`, creator: ENTREPRISE });
-  doc.save(nomFichierDemande(demande));
 }
+
+// Télécharge une ou plusieurs demandes (une page par demande) dans un seul PDF.
+export async function telechargerDemandes(demandes, nom) {
+  const [{ jsPDF }, imageLogo] = await Promise.all([import('jspdf'), logo()]);
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  demandes.forEach((d, i) => {
+    if (i > 0) doc.addPage();
+    dessinerDemande(doc, d, imageLogo);
+  });
+  doc.setProperties({ title: nom.replace(/\.pdf$/, ''), creator: ENTREPRISE });
+  doc.save(nom);
+}
+
+export const telechargerDemande = (demande) => telechargerDemandes([demande], nomFichierDemande(demande));

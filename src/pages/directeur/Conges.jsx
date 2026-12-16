@@ -1,17 +1,25 @@
 import { useEffect, useState } from 'react';
 import { collection, doc, onSnapshot, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { db } from '../../firebase.js';
-import { ETATS_DEMANDE, STATUTS, TYPE_DEMANDE } from '../../constantes.js';
+import { ETATS_DEMANDE, STATUTS, TYPE_DEMANDE, TYPES_DEMANDE } from '../../constantes.js';
 import { messageErreur } from '../../erreurs.js';
 import { dateISO } from '../../semaines.js';
-import { telechargerDemande } from '../../pdf.js';
+import { telechargerDemande, telechargerDemandes } from '../../pdf.js';
 import { nbJoursTexte, periodeTexte } from '../DemandesConge.jsx';
 
-// Demandes de congé des compagnons : en attente d'abord, puis l'historique.
-export default function Conges({ profil }) {
+// Filtres par défaut : la direction voit d'abord les demandes en attente,
+// le secrétariat toutes les demandes.
+export const filtresCongesParDefaut = (etat = '') => ({ personne: '', type: '', etat, du: '', au: '' });
+
+// Demandes de congé des compagnons, filtrables par personne, type, état et période.
+// La direction peut accepter ou refuser ; le secrétariat consulte et télécharge.
+export default function Conges({ profil, filtres, setFiltres }) {
   const [demandes, setDemandes] = useState(null);
-  const [vue, setVue] = useState('en_attente');
   const [erreur, setErreur] = useState('');
+  const [pdf, setPdf] = useState(false);
+  const directeur = profil.role === 'admin';
+  const { personne, type, etat, du, au } = filtres;
+  const maj = (cle) => (e) => { const v = e.target.value; setFiltres((f) => ({ ...f, [cle]: v })); };
 
   useEffect(() => onSnapshot(collection(db, 'demandes'),
     (s) => setDemandes(s.docs.map((d) => ({ id: d.id, ...d.data() }))),
@@ -19,34 +27,104 @@ export default function Conges({ profil }) {
 
   if (!demandes) return erreur ? <p className="erreur">{erreur}</p> : <div className="chargement-local" />;
 
-  const enAttente = demandes.filter((d) => d.etat === 'en_attente').sort((a, b) => a.du.localeCompare(b.du));
   const aujourdhui = dateISO(new Date());
-  const traitees = demandes.filter((d) => d.etat !== 'en_attente')
-    .sort((a, b) => b.du.localeCompare(a.du));
-  const liste = vue === 'en_attente' ? enAttente : traitees;
+  const personnes = [...new Map(demandes.map((d) => [d.ouvrierId, d])).values()]
+    .sort((a, b) => `${a.nom} ${a.prenom}`.localeCompare(`${b.nom} ${b.prenom}`, 'fr'));
+  const nbEnAttente = demandes.filter((d) => d.etat === 'en_attente').length;
+  const liste = demandes
+    .filter((d) => !personne || d.ouvrierId === personne)
+    .filter((d) => !type || d.type === type)
+    .filter((d) => !etat || d.etat === etat)
+    // Période : la demande chevauche l'intervalle choisi.
+    .filter((d) => (!du || d.au >= du) && (!au || d.du <= au))
+    .sort((a, b) => (etat === 'en_attente' ? a.du.localeCompare(b.du) : b.du.localeCompare(a.du)));
+  const totalJours = liste.filter((d) => d.etat !== 'refusee').reduce((t, d) => t + (d.nbJours || 0), 0);
+
+  async function pdfListe() {
+    setPdf(true);
+    setErreur('');
+    try {
+      const p = personnes.find((x) => x.ouvrierId === personne);
+      const nom = ['conges', p ? `${p.nom}_${p.prenom}` : '', TYPE_DEMANDE[type] || '', du, au].filter(Boolean).join('_');
+      await telechargerDemandes(liste, `${nom.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9_-]+/g, '-')}.pdf`);
+    } catch {
+      setErreur('Le PDF n’a pas pu être créé. Réessayez.');
+    }
+    setPdf(false);
+  }
 
   return (
     <div>
-      <div className="segmente" role="tablist">
-        <button role="tab" aria-selected={vue === 'en_attente'} className={vue === 'en_attente' ? 'actif' : ''}
-          onClick={() => setVue('en_attente')}>En attente{enAttente.length ? ` (${enAttente.length})` : ''}</button>
-        <button role="tab" aria-selected={vue === 'traitees'} className={vue === 'traitees' ? 'actif' : ''}
-          onClick={() => setVue('traitees')}>Traitées</button>
+      <div className="carte carte-large filtres">
+        <h2>Demandes de congé</h2>
+        <div className="filtres-grille">
+          <label className="champ">
+            <span className="champ-label">Personne</span>
+            <select value={personne} onChange={maj('personne')}>
+              <option value="">Tout le monde</option>
+              {personnes.map((p) => (
+                <option key={p.ouvrierId} value={p.ouvrierId}>{p.nom} {p.prenom}{p.agence ? ` (${p.agence})` : ''}</option>
+              ))}
+            </select>
+          </label>
+          <label className="champ">
+            <span className="champ-label">Type</span>
+            <select value={type} onChange={maj('type')}>
+              <option value="">Tous les types</option>
+              {TYPES_DEMANDE.map((t) => <option key={t.cle} value={t.cle}>{t.nom}</option>)}
+            </select>
+          </label>
+          <label className="champ">
+            <span className="champ-label">État</span>
+            <select value={etat} onChange={maj('etat')}>
+              <option value="">Tous les états</option>
+              {Object.entries(ETATS_DEMANDE).map(([cle, nom]) => (
+                <option key={cle} value={cle}>{nom}{cle === 'en_attente' && nbEnAttente ? ` (${nbEnAttente})` : ''}</option>
+              ))}
+            </select>
+          </label>
+          <div className="filtres-dates">
+            <label className="champ">
+              <span className="champ-label">Du</span>
+              <input type="date" value={du} max={au || undefined} onChange={maj('du')} />
+            </label>
+            <label className="champ">
+              <span className="champ-label">Au</span>
+              <input type="date" value={au} min={du || undefined} onChange={maj('au')} />
+            </label>
+          </div>
+        </div>
+        {(personne || type || etat || du || au) && (
+          <button className="lien lien-gauche" onClick={() => setFiltres(filtresCongesParDefaut())}>Effacer les filtres</button>
+        )}
       </div>
+
       {erreur && <p className="erreur">{erreur}</p>}
+      <div className="resume-recherche" role="status">
+        <span>
+          <strong>{liste.length}</strong> demande{liste.length > 1 ? 's' : ''}
+          {totalJours > 0 && <> · <strong>{nbJoursTexte(totalJours)}</strong>{etat === 'refusee' ? '' : ' (hors refusées)'}</>}
+        </span>
+        {liste.length > 0 && (
+          <button className="bouton-secondaire bouton-pdf-recherche" onClick={pdfListe} disabled={pdf}>
+            {pdf ? 'Création du PDF…' : `Télécharger ${liste.length > 1 ? `les ${liste.length} demandes` : 'la demande'} en PDF`}
+          </button>
+        )}
+      </div>
       {liste.length === 0 && (
-        <p className="info">{vue === 'en_attente' ? 'Aucune demande en attente.' : 'Aucune demande traitée.'}</p>
+        <p className="info">{etat === 'en_attente' && !personne && !type && !du && !au ? 'Aucune demande en attente.' : 'Aucune demande ne correspond à ces critères.'}</p>
       )}
       <ul className="liste">
         {liste.map((d) => (
-          <Demande key={d.id} demande={d} signature={`${profil.prenom} ${profil.nom}`} passee={d.au < aujourdhui} />
+          <Demande key={d.id} demande={d} signature={`${profil.prenom} ${profil.nom}`}
+            passee={d.au < aujourdhui} peutRepondre={directeur} />
         ))}
       </ul>
     </div>
   );
 }
 
-function Demande({ demande: d, signature, passee }) {
+function Demande({ demande: d, signature, passee, peutRepondre }) {
   const [reponse, setReponse] = useState(null); // null, ou { etat, message }
   const [erreur, setErreur] = useState('');
   const [envoi, setEnvoi] = useState(false);
@@ -105,7 +183,7 @@ function Demande({ demande: d, signature, passee }) {
             <button className="bouton-secondaire" onClick={() => setReponse(null)}>Annuler</button>
           </div>
         </div>
-      ) : (
+      ) : peutRepondre && (
         <div className="actions-demande">
           {d.etat !== 'acceptee' && (
             <button className="bouton bouton-valider" onClick={() => setReponse({ etat: 'acceptee', message: '' })}>Accepter</button>
