@@ -41,11 +41,20 @@ Chaque jour peut porter une absence ou une formation (une au plus) :
 | Férié | non | non (compté en jours) |
 | Congé payé | oui | non |
 | Maladie | oui | non |
-| Récupération d'heures sup | oui | non |
 | École / Formation (avec une précision facultative) | oui | **oui** |
 
 Les absences apparaissent à part, « hors total », dans le récapitulatif, le tableau du
 directeur et le PDF.
+
+La récupération d'heures sup est mise de côté : elle n'est plus proposée dans le menu
+(`masque: true` dans `src/constantes.js` ; retirer cette ligne pour la remettre).
+
+### Reprendre la semaine précédente
+
+Le bouton orange **Reprendre la semaine précédente** recopie, jour par jour, les
+chantiers, heures, phases et accessoires de la semaine d'avant. Les absences (férié,
+congé…) et les remarques ne sont pas reprises, ni les chantiers qui ne sont plus
+assignés à l'ouvrier. Si la semaine contient déjà une saisie, une confirmation est demandée.
 
 ## Espace directeur
 

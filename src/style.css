@@ -528,3 +528,13 @@ button, input, select { font: inherit; }
 .tableau-semaine .ligne-absence th small, .recap-absence small { display: block; font-size: 0.75rem; color: var(--gris); }
 .tableau-semaine .ligne-absence td { color: var(--orange-fonce); }
 .recap-absence dt, .recap-absence dd { color: var(--orange-fonce); }
+
+/* Reprendre la semaine précédente */
+.bouton-reprise {
+  width: 100%; min-height: 48px; margin: 4px 0 12px; padding: 0 16px;
+  background: var(--orange); color: var(--noir);
+  border: 0; border-radius: var(--rayon);
+  font-size: 0.9rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; cursor: pointer;
+}
+.bouton-reprise:hover { background: var(--orange-fonce); color: var(--blanc); }
+.info-reprise { margin-top: 0; }

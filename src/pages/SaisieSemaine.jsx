@@ -7,7 +7,7 @@ import { ABSENCE, ACCESSOIRES, ETATS, JOURS } from '../constantes.js';
 import { messageErreur } from '../erreurs.js';
 import {
   afficherHeures, corrections as calculerCorrections, datesSemaine, heuresSemaine, idFeuille,
-  joursPourAfficher,
+  joursPourAfficher, jourRempli,
   joursPourEnregistrer, nouvelleFeuille, problemes, totaux,
 } from '../feuille.js';
 import {
@@ -26,6 +26,8 @@ export default function SaisieSemaine({ profil }) {
   const [aCorriger, setACorriger] = useState([]);
   const [envoi, setEnvoi] = useState(false);
   const [problemesEnvoi, setProblemesEnvoi] = useState([]);
+  const [precedente, setPrecedente] = useState(null); // jours de la semaine d'avant
+  const [reprise, setReprise] = useState('');
 
   const id = idFeuille(profil.id, lundi);
   const ref = useMemo(() => doc(db, 'feuilles', id), [id]);
@@ -68,6 +70,23 @@ export default function SaisieSemaine({ profil }) {
       },
       (err) => setErreur(messageErreur(err))
     );
+  }, [ref]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Semaine précédente, pour pouvoir la reprendre en un clic.
+  useEffect(() => {
+    let actif = true;
+    setPrecedente(null);
+    setReprise('');
+    getDoc(doc(db, 'feuilles', idFeuille(profil.id, ajouterJours(lundi, -7))))
+      .then((snap) => {
+        if (!actif || !snap.exists()) return;
+        const jours = joursPourAfficher(snap.data().jours);
+        if (jours.some((j) => j.lignes.some((l) => l.chantierId) || j.accessoires.length)) {
+          setPrecedente(snap.data().jours);
+        }
+      })
+      .catch(() => {});
+    return () => { actif = false; };
   }, [ref]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Feuilles renvoyées pour correction, toutes semaines confondues.
@@ -123,6 +142,29 @@ export default function SaisieSemaine({ profil }) {
     setEnregistrement('a_enregistrer');
     clearTimeout(minuteur.current);
     minuteur.current = setTimeout(enregistrer, DELAI_ENREGISTREMENT);
+  }
+
+  // Recopie chantiers, heures, phases et accessoires de la semaine précédente.
+  // Les absences (férié, congé…) et les remarques ne sont pas reprises.
+  function reprendreSemainePrecedente() {
+    if (feuille.jours.some(jourRempli)
+      && !window.confirm('Remplacer ce que vous avez déjà saisi cette semaine par la semaine précédente ?')) return;
+    const assignes = new Set(chantiers.map((c) => c.id));
+    let ignorees = 0;
+    const copie = precedente.map((j) => ({
+      lignes: (j.lignes || []).filter((l) => {
+        if (!l.chantierId) return false;
+        if (assignes.has(l.chantierId)) return true;
+        ignorees += 1;
+        return false;
+      }),
+      accessoires: [...(j.accessoires || [])],
+      absence: null,
+    }));
+    modifier((f) => ({ ...f, jours: joursPourAfficher(copie) }));
+    setReprise(ignorees
+      ? `Semaine précédente reprise. ${ignorees} ligne${ignorees > 1 ? 's' : ''} sur un chantier qui ne vous est plus assigné n'${ignorees > 1 ? 'ont' : 'a'} pas été reprise${ignorees > 1 ? 's' : ''}. Vérifiez puis envoyez.`
+      : 'Semaine précédente reprise : vérifiez les heures (jours fériés, absences…) puis envoyez.');
   }
 
   const majJour = (i) => (nouveauJour) =>
@@ -208,6 +250,13 @@ export default function SaisieSemaine({ profil }) {
             <span className={`badge badge-${feuille.etat}`}>{ETATS[feuille.etat]}</span>
             {modifiable && <IndicateurEnregistrement etat={enregistrement} />}
           </div>
+
+          {modifiable && precedente && chantiers.length > 0 && (
+            <button className="bouton-reprise" onClick={reprendreSemainePrecedente}>
+              ↺ Reprendre la semaine précédente
+            </button>
+          )}
+          {reprise && <p className="info info-reprise" role="status">{reprise}</p>}
 
           {feuille.etat === 'a_corriger' && (
             <div className="info">

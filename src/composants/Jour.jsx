@@ -126,7 +126,7 @@ function Absence({ absence, modifiable, onChange, corrige }) {
               ? { ...absenceVide(e.target.value), saisie: absence?.saisie || '', precision: absence?.precision || '' }
               : null)}>
             <option value="">Aucune</option>
-            {ABSENCES.map((a) => <option key={a.cle} value={a.cle}>{a.nom}</option>)}
+            {ABSENCES.filter((a) => !a.masque || a.cle === absence?.type).map((a) => <option key={a.cle} value={a.cle}>{a.nom}</option>)}
           </select>
         </div>
         {def?.heures && (

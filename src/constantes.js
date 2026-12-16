@@ -56,7 +56,7 @@ export const ABSENCES = [
   { cle: 'ferie', nom: 'Férié', heures: false, compte: false },
   { cle: 'conge', nom: 'Congé payé', heures: true, compte: false },
   { cle: 'maladie', nom: 'Maladie', heures: true, compte: false },
-  { cle: 'recup', nom: "Récupération d'heures sup", heures: true, compte: false },
+  { cle: 'recup', nom: "Récupération d'heures sup", heures: true, compte: false, masque: true }, // mis de côté pour l'instant
   { cle: 'formation', nom: 'École / Formation', heures: true, compte: true, precision: true },
 ];
 export const ABSENCE = Object.fromEntries(ABSENCES.map((a) => [a.cle, a]));
