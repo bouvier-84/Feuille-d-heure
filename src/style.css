@@ -469,7 +469,7 @@ button, input, select { font: inherit; }
 .actions-feuille .lien { flex-basis: 100%; }
 .bouton-valider { background: #1e6b34; }
 
-/* Corrections du directeur, visibles par l'ouvrier */
+/* Corrections du directeur, visibles par le compagnon */
 :root { --vert: #1e7e3e; --vert-fond: #e7f6ec; }
 .champ select.corrige, .champ input.corrige, textarea.corrige {
   border-color: var(--vert); background: var(--vert-fond) !important; color: var(--vert) !important; font-weight: 700;

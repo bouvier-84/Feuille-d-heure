@@ -7,7 +7,7 @@ import { dateISO } from '../../semaines.js';
 import { telechargerDemande } from '../../pdf.js';
 import { nbJoursTexte, periodeTexte } from '../DemandesConge.jsx';
 
-// Demandes de congé des ouvriers : en attente d'abord, puis l'historique.
+// Demandes de congé des compagnons : en attente d'abord, puis l'historique.
 export default function Conges({ profil }) {
   const [demandes, setDemandes] = useState(null);
   const [vue, setVue] = useState('en_attente');
@@ -91,7 +91,7 @@ function Demande({ demande: d, signature, passee }) {
         <div className="element-detail">
           <label className="champ">
             <span className="champ-label">
-              {reponse.etat === 'refusee' ? 'Motif du refus (visible par l’ouvrier)' : 'Commentaire (facultatif)'}
+              {reponse.etat === 'refusee' ? 'Motif du refus (visible par le compagnon)' : 'Commentaire (facultatif)'}
             </span>
             <textarea rows={2} value={reponse.message} autoFocus
               onChange={(e) => { const v = e.target.value; setReponse((r) => ({ ...r, message: v })); }} />

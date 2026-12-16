@@ -36,7 +36,7 @@ export default function SaisieSemaine({ profil, lundi, setLundi }) {
   const minuteur = useRef(null);
   const derniere = useRef(null); // dernière version locale, pour l'enregistrement différé
 
-  // Chantiers assignés à l'ouvrier.
+  // Chantiers assignés au compagnon.
   useEffect(() => {
     let actif = true;
     Promise.all((profil.chantiers || []).map((c) => getDoc(doc(db, 'chantiers', c))))
@@ -116,7 +116,7 @@ export default function SaisieSemaine({ profil, lundi, setLundi }) {
         await setDoc(cible, { ...meta, jours, majLe: serverTimestamp() });
         if (cible.id === ref.id) existe.current = true;
       }
-      // Si l'ouvrier a continué à taper pendant l'enregistrement, il reste
+      // Si le compagnon a continué à taper pendant l'enregistrement, il reste
       // des modifications à enregistrer : le minuteur suivant s'en charge.
       if (version.current === versionEnregistree) {
         modifie.current = false;

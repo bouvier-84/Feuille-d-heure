@@ -145,7 +145,7 @@ function FormInscription({ utilisateurSansProfil, setInscriptionEnCours }) {
         compteCree = compte;
       }
       // Le code d'entreprise est vérifié par les règles Firestore, qui ne le
-      // dévoilent pas : on tente le rôle ouvrier (code ouvrier), puis admin
+      // dévoilent pas : on tente le rôle compagnon (code compagnon), puis admin
       // (code directeur), puis secrétaire. Si tous sont refusés, le code est faux.
       const profil = {
         prenom: f.prenom.trim(),

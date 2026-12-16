@@ -13,7 +13,7 @@ const ONGLETS = [
   { cle: 'recherche', nom: 'Recherche' },
   { cle: 'conges', nom: 'Congés' },
   { cle: 'chantiers', nom: 'Chantiers' },
-  { cle: 'ouvriers', nom: 'Ouvriers' },
+  { cle: 'ouvriers', nom: 'Compagnons' },
   { cle: 'codes', nom: 'Codes' },
 ];
 

@@ -19,7 +19,7 @@ export const periodeTexte = (d) =>
     ? `le ${dateLongue(depuisISO(d.du))}${d.debut === 'apres-midi' ? ' (après-midi)' : d.fin === 'midi' ? ' (matin)' : ''}`
     : `du ${dateLongue(depuisISO(d.du))}${d.debut === 'apres-midi' ? ' (après-midi)' : ''} au ${dateLongue(depuisISO(d.au))}${d.fin === 'midi' ? ' (matin)' : ''}`;
 
-// Demandes de congé payé, RTT ou congé sans solde de l'ouvrier.
+// Demandes de congé payé, RTT ou congé sans solde du compagnon.
 export default function DemandesConge({ profil }) {
   const [demandes, setDemandes] = useState(null);
   const [f, setF] = useState(formulaireVide);

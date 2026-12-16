@@ -43,7 +43,7 @@ export default function ListeFeuilles({ vue, setVue, lundi, setLundi, onOuvrir }
       ? `${a.nom} ${a.prenom}`.localeCompare(`${b.nom} ${b.prenom}`, 'fr')
       : a.lundi.localeCompare(b.lundi))), [feuilles, chantier]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Ouvriers qui n'ont encore rien envoyé pour la semaine affichée.
+  // Compagnons qui n'ont encore rien envoyé pour la semaine affichée.
   const sansFeuille = vue === 'semaine' && feuilles
     ? ouvriers
       .filter((o) => !chantier || (o.chantiers || []).includes(chantier))

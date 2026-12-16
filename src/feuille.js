@@ -1,7 +1,7 @@
 import { ABSENCE, ABSENCES } from './constantes.js';
 import { ajouterJours, dateISO, semaineISO } from './semaines.js';
 
-// Une feuille d'heure = une semaine d'un ouvrier.
+// Une feuille d'heure = une semaine d'un compagnon.
 // Identifiant du document : « <uid>_<année>-S<semaine> », ex. abc123_2026-S47.
 export function idFeuille(uid, lundi) {
   const { annee, semaine } = semaineISO(lundi);
@@ -295,9 +295,9 @@ export function tableauSemaine(feuille) {
 export const texteCase = (v, nomFerie) =>
   (v === true ? nomFerie : v && typeof v === 'object' ? afficherQuantite(v) : v ? afficherHeures(v) : '');
 
-// Corrections du directeur, pour les montrer en vert à l'ouvrier.
+// Corrections du directeur, pour les montrer en vert au compagnon.
 // Une valeur est « corrigée » si le directeur l'a changée par rapport à ce que
-// l'ouvrier avait envoyé (versionOuvrier) et qu'elle n'a pas été retouchée depuis.
+// le compagnon avait envoyé (versionOuvrier) et qu'elle n'a pas été retouchée depuis.
 export function corrections(feuille) {
   const ouv = feuille.versionOuvrier;
   const cor = feuille.versionCorrigee;

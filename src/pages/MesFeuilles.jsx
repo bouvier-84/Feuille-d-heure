@@ -7,7 +7,7 @@ import { totalSemaine } from '../feuille.js';
 import { depuisISO, libelleSemaine } from '../semaines.js';
 import { BoutonPDF } from './SaisieSemaine.jsx';
 
-// Toutes les feuilles de l'ouvrier, de la plus récente à la plus ancienne.
+// Toutes les feuilles du compagnon, de la plus récente à la plus ancienne.
 // Une feuille validée par la direction peut être téléchargée pour l'imprimer.
 export default function MesFeuilles({ profil, onOuvrir }) {
   const [feuilles, setFeuilles] = useState(null);

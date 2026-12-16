@@ -36,8 +36,8 @@ export default function Ouvriers() {
           placeholder="Nom, e-mail, agence…" />
       </label>
 
-      <h2 className="titre-section">Ouvriers ({ouvriers.length})</h2>
-      <p className="aide-texte">Touchez un ouvrier pour choisir les chantiers sur lesquels il peut saisir ses heures.</p>
+      <h2 className="titre-section">Compagnons ({ouvriers.length})</h2>
+      <p className="aide-texte">Touchez un compagnon pour choisir les chantiers sur lesquels il peut saisir ses heures.</p>
       <ul className="liste">
         {ouvriers.map((u) => <Ouvrier key={u.id} ouvrier={u} chantiers={chantiers} />)}
       </ul>

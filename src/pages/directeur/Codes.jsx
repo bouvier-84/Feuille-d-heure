@@ -50,7 +50,7 @@ export default function Codes() {
       <h2>Codes d'inscription</h2>
       <p className="aide-texte">Le code saisi à la création du compte décide du rôle.</p>
       <label className="champ">
-        <span className="champ-label">Code ouvrier</span>
+        <span className="champ-label">Code compagnon</span>
         <input value={codes.code} onChange={maj('code')} autoCapitalize="characters" />
         <span className="champ-aide">À donner aux salariés et intérimaires.</span>
       </label>

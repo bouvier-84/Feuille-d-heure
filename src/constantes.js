@@ -50,7 +50,7 @@ export const ETATS = {
 };
 
 // Absences et formation, une au plus par jour.
-// heures : l'ouvrier indique une durée (heures, journée ou demi-journée) ;
+// heures : le compagnon indique une durée (heures, journée ou demi-journée) ;
 // compte : elle entre dans le total de la semaine (seule la formation, assimilée à du travail).
 export const ABSENCES = [
   { cle: 'ferie', nom: 'Férié', heures: false, compte: false },
@@ -71,7 +71,7 @@ export const DUREES = [
 ];
 
 // Rôles des comptes (le code d'entreprise saisi à l'inscription décide du rôle).
-export const ROLES = { ouvrier: 'Ouvrier', admin: 'Directeur', secretaire: 'Secrétariat' };
+export const ROLES = { ouvrier: 'Compagnon', admin: 'Directeur', secretaire: 'Secrétariat' };
 
 // Demandes de congé.
 export const TYPES_DEMANDE = [

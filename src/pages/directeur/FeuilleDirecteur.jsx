@@ -76,7 +76,7 @@ export default function FeuilleDirecteur({ id, profil, onRetour }) {
     action({
       jours,
       remarques: edition.remarques,
-      // Sert à montrer en vert à l'ouvrier ce que le directeur a corrigé.
+      // Sert à montrer en vert au compagnon ce que le directeur a corrigé.
       versionCorrigee: { jours, remarques: edition.remarques },
       corrigeeLe: serverTimestamp(),
       corrigeePar: signature,
@@ -109,10 +109,10 @@ export default function FeuilleDirecteur({ id, profil, onRetour }) {
       </header>
 
       {feuille.etat === 'brouillon' && (
-        <p className="info">L'ouvrier n'a pas encore envoyé cette feuille : elle peut encore changer.</p>
+        <p className="info">Le compagnon n'a pas encore envoyé cette feuille : elle peut encore changer.</p>
       )}
       {feuille.etat === 'a_corriger' && (
-        <p className="info">Renvoyée à l'ouvrier pour correction : « {feuille.messageCorrection} »</p>
+        <p className="info">Renvoyée au compagnon pour correction : « {feuille.messageCorrection} »</p>
       )}
       {feuille.etat === 'validee' && feuille.validePar && (
         <p className="info">Validée par {feuille.validePar}.</p>
@@ -123,7 +123,7 @@ export default function FeuilleDirecteur({ id, profil, onRetour }) {
 
       {edition ? (
         <>
-          <p className="info">Mode correction : modifiez la feuille puis enregistrez. L'ouvrier verra vos corrections en vert.</p>
+          <p className="info">Mode correction : modifiez la feuille puis enregistrez. Le compagnon verra vos corrections en vert.</p>
           <div className="jours">
             {edition.jours.map((jour, i) => (
               <Jour key={i} nom={JOURS[i]} date={jourCourt(dates[i])} jour={jour}
@@ -160,7 +160,7 @@ export default function FeuilleDirecteur({ id, profil, onRetour }) {
           {renvoi !== null ? (
             <div className="carte carte-large">
               <label className="champ">
-                <span className="champ-label">Que doit corriger l'ouvrier ?</span>
+                <span className="champ-label">Que doit corriger le compagnon ?</span>
                 <textarea rows={3} value={renvoi} autoFocus onChange={(e) => setRenvoi(e.target.value)}
                   placeholder="Ex. : mercredi, 4 h sur Notre-Dame et non 4,5 h." />
               </label>
@@ -168,7 +168,7 @@ export default function FeuilleDirecteur({ id, profil, onRetour }) {
               <div className="actions-feuille">
                 <button className="bouton" disabled={envoi || !renvoi.trim()}
                   onClick={() => action({ etat: 'a_corriger', messageCorrection: renvoi.trim() }, () => setRenvoi(null))}>
-                  Renvoyer à l'ouvrier
+                  Renvoyer au compagnon
                 </button>
                 <button className="bouton-secondaire" onClick={() => setRenvoi(null)}>Annuler</button>
               </div>
