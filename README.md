@@ -32,6 +32,21 @@ et il faut le changer s'il a pu être divulgué.
 Il reste possible de passer un compte existant en directeur à la main : dans
 *Firestore Database → Données → utilisateurs → (son document)*, champ `role` : `ouvrier` → `admin`.
 
+## Absences et formation
+
+Chaque jour peut porter une absence ou une formation (une au plus) :
+
+| Type | Heures saisies | Dans le total de la semaine |
+|---|---|---|
+| Férié | non | non (compté en jours) |
+| Congé payé | oui | non |
+| Maladie | oui | non |
+| Récupération d'heures sup | oui | non |
+| École / Formation (avec une précision facultative) | oui | **oui** |
+
+Les absences apparaissent à part, « hors total », dans le récapitulatif, le tableau du
+directeur et le PDF.
+
 ## Espace directeur
 
 - **Feuilles** : « À traiter » (feuilles envoyées, toutes semaines) ou « Par semaine »
@@ -56,7 +71,7 @@ Il reste possible de passer un compte existant en directeur à la main : dans
 - `feuilles/{uid}_{année}-S{semaine}` : une feuille par ouvrier et par semaine.
   - en-tête copiée du profil : `ouvrierId`, `prenom`, `nom`, `statut`, `agence` ; `annee`, `semaine`, `lundi` ;
   - `etat` : `brouillon` → `envoyee` → (`a_corriger` → `envoyee`) → `validee` ;
-  - `jours` : 7 jours (lundi → dimanche), chacun `{ lignes: [{ chantierId, chantierNom, heures, phases: { code: texte } }], accessoires: [...] }` ;
+  - `jours` : 7 jours (lundi → dimanche), chacun `{ lignes: [{ chantierId, chantierNom, heures, phases: { code: texte } }], accessoires: [...], absence: null | { type, heures, precision } }` ;
   - `remarques`, `messageCorrection` (écrit par le directeur), `envoyeeLe`, `majLe` ;
   - `versionOuvrier` (copie de la saisie au moment de l'envoi) et `versionCorrigee` (copie après
     correction par un directeur) : leurs différences sont affichées en vert à l'ouvrier ;

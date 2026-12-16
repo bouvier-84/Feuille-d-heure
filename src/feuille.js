@@ -1,3 +1,4 @@
+import { ABSENCE, ABSENCES } from './constantes.js';
 import { ajouterJours, dateISO, semaineISO } from './semaines.js';
 
 // Une feuille d'heure = une semaine d'un ouvrier.
@@ -11,7 +12,16 @@ export function idFeuille(uid, lundi) {
 // en base, elles sont enregistrées en nombre (« heures », ex. 8.75).
 export const ligneVide = () => ({ chantierId: '', chantierNom: '', saisie: '', phases: {} });
 export const heuresLigne = (l) => (l.saisie !== undefined ? lireHeures(l.saisie) : l.heures ?? null);
-export const jourVide = () => ({ lignes: [ligneVide()], accessoires: [] });
+export const jourVide = () => ({ lignes: [ligneVide()], accessoires: [], absence: null });
+
+// Absence ou formation du jour : { type, saisie (écran) / heures (base), precision }.
+export const absenceVide = (type) => ({ type, saisie: '', precision: '' });
+export const heuresAbsence = (a) =>
+  (!a || !ABSENCE[a.type]?.heures ? null : a.saisie !== undefined ? lireHeures(a.saisie) : a.heures ?? null);
+const fini = (n) => (Number.isFinite(n) ? n : 0);
+// Heures d'absence du jour qui n'entrent pas dans le total (congé, maladie, récup).
+export const heuresHorsTotal = (jour) =>
+  (jour.absence && !ABSENCE[jour.absence.type]?.compte ? fini(heuresAbsence(jour.absence)) : 0);
 
 export function nouvelleFeuille(profil, lundi) {
   const { annee, semaine } = semaineISO(lundi);
@@ -44,23 +54,24 @@ export function afficherHeures(n) {
   return String(Math.round(n * 100) / 100).replace('.', ',');
 }
 
+// Heures comptées du jour : chantiers + formation.
 export const heuresJour = (jour) =>
-  jour.lignes.reduce((s, l) => {
-    const h = heuresLigne(l);
-    return s + (Number.isFinite(h) ? h : 0);
-  }, 0);
+  jour.lignes.reduce((s, l) => s + fini(heuresLigne(l)), 0) +
+  (jour.absence && ABSENCE[jour.absence.type]?.compte ? fini(heuresAbsence(jour.absence)) : 0);
 
 export const heuresSemaine = (feuille) => feuille.jours.reduce((s, j) => s + heuresJour(j), 0);
 
 export function jourRempli(jour) {
-  return jour.accessoires.length > 0 ||
+  return jour.accessoires.length > 0 || !!jour.absence ||
     jour.lignes.some((l) => l.chantierId || heuresLigne(l) != null || Object.keys(l.phases).length);
 }
 
-// Totaux par chantier (heures) et par accessoire (nombre de jours cochés).
+// Totaux par chantier (heures, formation comprise), par accessoire (nombre de
+// jours cochés) et par absence (heures, ou nombre de jours pour un férié).
 export function totaux(feuille) {
   const chantiers = new Map();
   const accessoires = {};
+  const absences = {};
   feuille.jours.forEach((jour) => {
     jour.lignes.forEach((l) => {
       const h = heuresLigne(l);
@@ -68,8 +79,18 @@ export function totaux(feuille) {
       chantiers.set(l.chantierNom, (chantiers.get(l.chantierNom) || 0) + h);
     });
     jour.accessoires.forEach((a) => { accessoires[a] = (accessoires[a] || 0) + 1; });
+    const a = jour.absence;
+    if (a && ABSENCE[a.type]) {
+      const def = ABSENCE[a.type];
+      if (def.compte) {
+        chantiers.set(def.nom, (chantiers.get(def.nom) || 0) + fini(heuresAbsence(a)));
+      } else {
+        const t = absences[a.type] || { jours: 0, heures: 0 };
+        absences[a.type] = { jours: t.jours + 1, heures: t.heures + fini(heuresAbsence(a)) };
+      }
+    }
   });
-  return { chantiers: [...chantiers.entries()], accessoires };
+  return { chantiers: [...chantiers.entries()], accessoires, absences };
 }
 
 // Problèmes qui empêchent d'envoyer la feuille (liste de messages).
@@ -83,9 +104,17 @@ export function problemes(feuille, nomsJours) {
       else if (h != null && !l.chantierId) liste.push(`${nomJour} : choisissez le chantier.`);
       else if (l.chantierId && !h) liste.push(`${nomJour} : indiquez les heures.`);
     });
-    if (heuresJour(jour) > 24) liste.push(`${nomJour} : plus de 24 heures dans la journée.`);
+    const a = jour.absence;
+    if (a && ABSENCE[a.type]?.heures) {
+      const h = heuresAbsence(a);
+      if (Number.isNaN(h)) liste.push(`${nomJour} : nombre d'heures invalide pour « ${ABSENCE[a.type].nom} ».`);
+      else if (!h) liste.push(`${nomJour} : indiquez les heures pour « ${ABSENCE[a.type].nom} ».`);
+    }
+    if (heuresJour(jour) + heuresHorsTotal(jour) > 24) liste.push(`${nomJour} : plus de 24 heures dans la journée.`);
   });
-  if (!liste.length && heuresSemaine(feuille) === 0) liste.push('Aucune heure saisie cette semaine.');
+  if (!liste.length && heuresSemaine(feuille) === 0 && !feuille.jours.some((j) => j.absence)) {
+    liste.push('Aucune heure saisie cette semaine.');
+  }
   return liste;
 }
 
@@ -104,6 +133,11 @@ export function joursPourEnregistrer(jours) {
         };
       }),
     accessoires: jour.accessoires,
+    absence: jour.absence?.type ? {
+      type: jour.absence.type,
+      heures: Number.isFinite(heuresAbsence(jour.absence)) ? heuresAbsence(jour.absence) : null,
+      precision: ABSENCE[jour.absence.type]?.precision ? (jour.absence.precision || '').trim() : '',
+    } : null,
   }));
 }
 
@@ -119,6 +153,9 @@ export function joursPourAfficher(jours) {
         }))
       : [ligneVide()],
     accessoires: jour.accessoires || [],
+    absence: jour.absence?.type
+      ? { type: jour.absence.type, saisie: afficherHeures(jour.absence.heures), precision: jour.absence.precision || '' }
+      : null,
   }));
 }
 
@@ -144,6 +181,25 @@ export function tableauSemaine(feuille) {
       });
     });
   });
+  // Formation : une ligne comptée dans le total, avec ses précisions.
+  const absences = {};
+  feuille.jours.forEach((jour, i) => {
+    const a = jour.absence;
+    const def = a && ABSENCE[a.type];
+    if (!def) return;
+    const h = fini(heuresAbsence(a));
+    if (def.compte) {
+      if (!lignes.has(`absence:${a.type}`)) {
+        lignes.set(`absence:${a.type}`, { chantier: def.nom, heures: Array(7).fill(0), phases: new Map(), precisions: new Set() });
+      }
+      const ligne = lignes.get(`absence:${a.type}`);
+      ligne.heures[i] += h;
+      if (a.precision?.trim()) ligne.precisions.add(a.precision.trim());
+    } else {
+      if (!absences[a.type]) absences[a.type] = Array(7).fill(null);
+      absences[a.type][i] = def.heures ? h : true; // true = jour férié
+    }
+  });
   const chantiers = [...lignes.values()].map((l) => ({
     chantier: l.chantier,
     heures: l.heures,
@@ -151,6 +207,7 @@ export function tableauSemaine(feuille) {
     phases: [...l.phases.entries()]
       .sort(([a], [b]) => Number(a) - Number(b))
       .map(([code, textes]) => ({ code, textes: [...textes] })),
+    precisions: [...(l.precisions || [])],
   }));
   const totauxJours = Array.from({ length: 7 }, (_, i) => chantiers.reduce((s, c) => s + c.heures[i], 0));
   const accessoires = {};
@@ -163,6 +220,17 @@ export function tableauSemaine(feuille) {
     totauxJours,
     total: totauxJours.reduce((a, b) => a + b, 0),
     accessoires,
+    // Absences hors total, dans l'ordre de la liste : valeurs par jour
+    // (heures, ou true pour un férié) et total (heures ou nombre de jours).
+    absences: ABSENCES.filter((d) => absences[d.cle]).map((d) => ({
+      cle: d.cle,
+      nom: d.nom,
+      jours: absences[d.cle],
+      total: d.heures
+        ? absences[d.cle].reduce((x, v) => x + (typeof v === 'number' ? v : 0), 0)
+        : absences[d.cle].filter(Boolean).length,
+      enJours: !d.heures,
+    })),
   };
 }
 
@@ -192,6 +260,12 @@ export function corrections(feuille) {
         phases,
       };
     });
+    const memeAbsence = (x, y) => (x?.type || null) === (y?.type || null) &&
+      (x?.heures ?? null) === (y?.heures ?? null) && (x?.precision || '') === (y?.precision || '');
+    const absenceActuelle = actuel.absence?.type
+      ? { type: actuel.absence.type, heures: heuresAbsence(actuel.absence), precision: actuel.absence.precision || '' }
+      : null;
+    const absence = !!c.absence && !memeAbsence(o.absence, c.absence) && memeAbsence(absenceActuelle, c.absence);
     const accessoires = {};
     (c.accessoires || []).forEach((cle) => {
       if (!(o.accessoires || []).includes(cle) && actuel.accessoires.includes(cle)) accessoires[cle] = true;
@@ -211,9 +285,10 @@ export function corrections(feuille) {
     (o.accessoires || []).forEach((cle) => {
       if (!(c.accessoires || []).includes(cle) && !actuel.accessoires.includes(cle)) retraits.push(NOMS_ACC[cle] || cle);
     });
-    const modifie = retraits.length > 0 || Object.keys(accessoires).length > 0 ||
+    if (o.absence && !c.absence && !actuel.absence) retraits.push(ABSENCE[o.absence.type]?.nom || o.absence.type);
+    const modifie = retraits.length > 0 || Object.keys(accessoires).length > 0 || absence ||
       lignes.some((l) => l && (l.chantier || l.heures || Object.keys(l.phases).length));
-    return { lignes, accessoires, retraits, modifie };
+    return { lignes, accessoires, absence, retraits, modifie };
   });
 
   return {

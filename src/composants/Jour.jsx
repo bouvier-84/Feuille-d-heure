@@ -1,9 +1,11 @@
 import { useId, useState } from 'react';
-import { ACCESSOIRES, PHASES } from '../constantes.js';
-import { afficherHeures, heuresJour, heuresLigne, jourRempli, ligneVide } from '../feuille.js';
+import { ABSENCE, ABSENCES, ACCESSOIRES, PHASES } from '../constantes.js';
+import {
+  absenceVide, afficherHeures, heuresAbsence, heuresJour, heuresLigne, jourRempli, ligneVide,
+} from '../feuille.js';
 
-// Une journée de la feuille : une ou plusieurs lignes (chantier + heures + phases)
-// et les accessoires cochés.
+// Une journée de la feuille : une ou plusieurs lignes (chantier + heures + phases),
+// une absence ou formation éventuelle, et les accessoires cochés.
 export default function Jour({
   nom, date, jour, veille, chantiers, modifiable, ouvertParDefaut, onChange, corrections,
 }) {
@@ -11,10 +13,12 @@ export default function Jour({
   const idContenu = useId();
   const total = heuresJour(jour);
   const rempli = jourRempli(jour);
-  const resume = jour.lignes
-    .filter((l) => l.chantierId)
-    .map((l) => l.chantierNom)
-    .join(', ');
+  const absence = jour.absence && ABSENCE[jour.absence.type];
+  const hAbsence = heuresAbsence(jour.absence);
+  const resume = [
+    ...jour.lignes.filter((l) => l.chantierId).map((l) => l.chantierNom),
+    ...(absence ? [`${absence.nom}${hAbsence ? ` ${afficherHeures(hAbsence)} h` : ''}`] : []),
+  ].join(', ');
 
   const majLigne = (i, ligne) =>
     onChange({ ...jour, lignes: jour.lignes.map((l, k) => (k === i ? ligne : l)) });
@@ -32,7 +36,9 @@ export default function Jour({
     onChange({
       lignes: veille.lignes.map((l) => ({ ...l, phases: { ...l.phases } })),
       accessoires: [...veille.accessoires],
+      absence: veille.absence ? { ...veille.absence } : null,
     });
+  const majAbsence = (absenceModifiee) => onChange({ ...jour, absence: absenceModifiee });
 
   return (
     <section className={`jour ${ouvert ? 'ouvert' : ''} ${rempli ? 'rempli' : ''} ${corrections?.modifie ? 'jour-corrige' : ''}`}>
@@ -43,7 +49,9 @@ export default function Jour({
           {corrections?.modifie && <span className="pastille-corrige">Corrigé</span>}
           {!ouvert && resume && <span className="jour-resume">{resume}</span>}
         </span>
-        <span className="jour-total">{total ? `${afficherHeures(total)} h` : '–'}</span>
+        <span className="jour-total">
+          {total ? `${afficherHeures(total)} h` : absence && !absence.compte ? <span className="jour-absence">{absence.nom}</span> : '–'}
+        </span>
         <span className="jour-chevron" aria-hidden="true">▾</span>
       </button>
 
@@ -78,6 +86,11 @@ export default function Jour({
             </button>
           )}
 
+          {(modifiable || jour.absence) && (
+            <Absence absence={jour.absence} modifiable={modifiable} onChange={majAbsence}
+              corrige={corrections?.absence} />
+          )}
+
           <fieldset className="accessoires">
             <legend>Accessoires</legend>
             <div className="puces">
@@ -95,6 +108,48 @@ export default function Jour({
         </div>
       )}
     </section>
+  );
+}
+
+function Absence({ absence, modifiable, onChange, corrige }) {
+  const id = useId();
+  const def = absence && ABSENCE[absence.type];
+  const h = heuresAbsence(absence);
+  const classe = corrige ? 'corrige' : '';
+  return (
+    <div className="absence">
+      <div className="ligne-champs">
+        <div className="champ ligne-chantier">
+          <label className="champ-label" htmlFor={`${id}-t`}>Absence ou formation</label>
+          <select id={`${id}-t`} value={absence?.type || ''} disabled={!modifiable} className={classe}
+            onChange={(e) => onChange(e.target.value
+              ? { ...absenceVide(e.target.value), saisie: absence?.saisie || '', precision: absence?.precision || '' }
+              : null)}>
+            <option value="">Aucune</option>
+            {ABSENCES.map((a) => <option key={a.cle} value={a.cle}>{a.nom}</option>)}
+          </select>
+        </div>
+        {def?.heures && (
+          <div className="champ ligne-heures">
+            <label className="champ-label" htmlFor={`${id}-h`}>Heures</label>
+            <input id={`${id}-h`} inputMode="decimal" placeholder="0" value={absence.saisie}
+              disabled={!modifiable} aria-invalid={Number.isNaN(h) || undefined} className={classe}
+              onChange={(e) => onChange({ ...absence, saisie: e.target.value })} />
+          </div>
+        )}
+      </div>
+      {Number.isNaN(h) && <p className="champ-erreur">Exemple : 7 ou 7,5</p>}
+      {def?.precision && (
+        <div className="champ absence-precision">
+          <label className="champ-label" htmlFor={`${id}-p`}>Précision (facultatif)</label>
+          <input id={`${id}-p`} value={absence.precision} disabled={!modifiable} className={classe}
+            placeholder="Ex. : journée mémoire" onChange={(e) => onChange({ ...absence, precision: e.target.value })} />
+        </div>
+      )}
+      {def && !def.compte && (
+        <p className="champ-aide">{def.heures ? 'Ces heures ne comptent pas dans le total de la semaine.' : 'Jour férié : aucune heure à saisir.'}</p>
+      )}
+    </div>
   );
 }
 

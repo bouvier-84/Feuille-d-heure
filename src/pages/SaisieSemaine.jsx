@@ -3,7 +3,7 @@ import {
   collection, doc, getDoc, onSnapshot, query, serverTimestamp, setDoc, updateDoc, where,
 } from 'firebase/firestore';
 import { db } from '../firebase.js';
-import { ACCESSOIRES, ETATS, JOURS } from '../constantes.js';
+import { ABSENCE, ACCESSOIRES, ETATS, JOURS } from '../constantes.js';
 import { messageErreur } from '../erreurs.js';
 import {
   afficherHeures, corrections as calculerCorrections, datesSemaine, heuresSemaine, idFeuille,
@@ -293,8 +293,8 @@ function IndicateurEnregistrement({ etat }) {
 }
 
 function Recapitulatif({ feuille }) {
-  const { chantiers, accessoires } = totaux(feuille);
-  if (!chantiers.length && !Object.keys(accessoires).length) return null;
+  const { chantiers, accessoires, absences } = totaux(feuille);
+  if (!chantiers.length && !Object.keys(accessoires).length && !Object.keys(absences).length) return null;
   return (
     <section className="carte recap" aria-label="Récapitulatif de la semaine">
       <h2>Récapitulatif</h2>
@@ -302,7 +302,13 @@ function Recapitulatif({ feuille }) {
         {chantiers.map(([nom, h]) => (
           <div key={nom}><dt>{nom}</dt><dd>{afficherHeures(h)} h</dd></div>
         ))}
-        <div className="recap-total"><dt>Total</dt><dd>{afficherHeures(heuresSemaine(feuille))} h</dd></div>
+        <div className="recap-total"><dt>Total</dt><dd>{afficherHeures(heuresSemaine(feuille)) || '0'} h</dd></div>
+        {Object.entries(absences).map(([type, t]) => (
+          <div key={type} className="recap-absence">
+            <dt>{ABSENCE[type].nom} <small>(hors total)</small></dt>
+            <dd>{ABSENCE[type].heures ? `${afficherHeures(t.heures) || 0} h` : `${t.jours} jour${t.jours > 1 ? 's' : ''}`}</dd>
+          </div>
+        ))}
         {ACCESSOIRES.filter((a) => accessoires[a.cle]).map((a) => (
           <div key={a.cle}><dt>{a.nom}</dt><dd>{accessoires[a.cle]}</dd></div>
         ))}

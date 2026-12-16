@@ -518,3 +518,13 @@ button, input, select { font: inherit; }
 .feuille-entete-droite { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex: none; }
 .bouton-pdf { width: auto; height: 40px; margin: 0; padding: 0 14px; }
 .bouton-pdf-semaine { margin: 0 0 12px; }
+
+/* Absences et formation */
+.absence { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--bordure); }
+.absence-precision { margin: 8px 0 0; }
+.absence .champ-aide { margin-top: 6px; }
+.jour-absence { font-weight: 400; font-size: 0.85rem; color: var(--orange-fonce); }
+.tableau-semaine .ligne-absence th { font-weight: 400; color: var(--orange-fonce); }
+.tableau-semaine .ligne-absence th small, .recap-absence small { display: block; font-size: 0.75rem; color: var(--gris); }
+.tableau-semaine .ligne-absence td { color: var(--orange-fonce); }
+.recap-absence dt, .recap-absence dd { color: var(--orange-fonce); }

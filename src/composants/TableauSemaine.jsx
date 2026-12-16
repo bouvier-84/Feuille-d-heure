@@ -32,6 +32,7 @@ export default function TableauSemaine({ feuille, dates }) {
             <tr key={c.chantier}>
               <th scope="row" className="col-chantier">{c.chantier}</th>
               <td className="col-phases">
+                {c.precisions?.length > 0 && <span className="phase-precision">{c.precisions.join(', ')}</span>}
                 {c.phases.map((p) => (
                   <div key={p.code}>
                     <strong>{p.code}</strong> {NOM_PHASE[p.code] || ''}
@@ -51,6 +52,16 @@ export default function TableauSemaine({ feuille, dates }) {
             {t.totauxJours.map((n, i) => <td key={i} className="col-jour">{h(n)}</td>)}
             <td className="col-total">{afficherHeures(t.total) || '0'}</td>
           </tr>
+          {t.absences.map((a) => (
+            <tr key={a.cle} className="ligne-absence">
+              <th scope="row" className="col-chantier">{a.nom}<small>hors total</small></th>
+              <td className="col-phases" />
+              {a.jours.map((v, i) => (
+                <td key={i} className="col-jour">{v === true ? a.nom : v ? afficherHeures(v) : ''}</td>
+              ))}
+              <td className="col-total">{a.enJours ? `${a.total} j` : afficherHeures(a.total)}</td>
+            </tr>
+          ))}
           {accessoires.map((a) => {
             const jours = t.accessoires[a.cle];
             return (

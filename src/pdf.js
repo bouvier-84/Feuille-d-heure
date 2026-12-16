@@ -98,7 +98,10 @@ function dessinerFeuille(doc, autoTable, feuille, imageLogo) {
     body: t.chantiers.length
       ? t.chantiers.map((c) => [
           c.chantier,
-          c.phases.map((p) => `${p.code} - ${NOM_PHASE[p.code] || ''}${p.textes.length ? ` : ${p.textes.join(', ')}` : ''}`).join('\n'),
+          [
+            ...(c.precisions?.length ? [c.precisions.join(', ')] : []),
+            ...c.phases.map((p) => `${p.code} - ${NOM_PHASE[p.code] || ''}${p.textes.length ? ` : ${p.textes.join(', ')}` : ''}`),
+          ].join('\n'),
           ...c.heures.map(h),
           h(c.total),
         ])
@@ -111,6 +114,24 @@ function dessinerFeuille(doc, autoTable, feuille, imageLogo) {
     footStyles: { ...styleTableau.footStyles, halign: 'center', lineWidth: { top: 0.6 } },
     didParseCell: (d) => { if (d.section === 'foot' && d.column.index === 0) d.cell.styles.halign = 'left'; },
   });
+
+  // Absences (hors total) : seulement s'il y en a.
+  if (t.absences.length) {
+    autoTable(doc, {
+      ...styleTableau,
+      startY: doc.lastAutoTable.finalY + 6,
+      head: [['Absences (hors total)', ...JOURS.map(() => 'Heures'), 'TOTAL']],
+      body: t.absences.map((a) => [
+        a.nom,
+        ...a.jours.map((v) => (v === true ? a.nom : v ? afficherHeures(v) : '')),
+        a.enJours ? `${a.total} j` : afficherHeures(a.total),
+      ]),
+      columnStyles: {
+        0: { cellWidth: L_CHANTIER + L_PHASES },
+        ...Object.fromEntries(Array.from({ length: 8 }, (_, i) => [i + 1, { cellWidth: i === 7 ? L_TOTAL : L_JOUR, halign: 'center' }])),
+      },
+    });
+  }
 
   // Accessoires : seulement ceux qui ont été cochés.
   const accessoires = ACCESSOIRES.filter((a) => t.accessoires[a.cle]);
