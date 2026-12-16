@@ -1,12 +1,12 @@
 import { ACCESSOIRES, NOM_PHASE } from '../constantes.js';
-import { afficherHeures, tableauSemaine } from '../feuille.js';
+import { afficherHeures, afficherQuantite, tableauSemaine, texteCase } from '../feuille.js';
 
 const JOURS_COURTS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
 
 // Relevé de la semaine présenté comme le modèle Excel.
 export default function TableauSemaine({ feuille, dates }) {
   const t = tableauSemaine(feuille);
-  const h = (n) => (n ? afficherHeures(n) : '');
+  const q = afficherQuantite;
   const accessoires = ACCESSOIRES.filter((a) => t.accessoires[a.cle]);
 
   return (
@@ -40,8 +40,8 @@ export default function TableauSemaine({ feuille, dates }) {
                   </div>
                 ))}
               </td>
-              {c.heures.map((n, i) => <td key={i} className="col-jour">{h(n)}</td>)}
-              <td className="col-total">{h(c.total)}</td>
+              {c.valeurs.map((v, i) => <td key={i} className="col-jour">{q(v)}</td>)}
+              <td className="col-total">{q(c.total)}</td>
             </tr>
           ))}
         </tbody>
@@ -49,19 +49,27 @@ export default function TableauSemaine({ feuille, dates }) {
           <tr className="ligne-total">
             <th scope="row" className="col-chantier">Total</th>
             <td className="col-phases" />
-            {t.totauxJours.map((n, i) => <td key={i} className="col-jour">{h(n)}</td>)}
-            <td className="col-total">{afficherHeures(t.total) || '0'}</td>
+            {t.totauxJours.map((v, i) => <td key={i} className="col-jour">{q(v)}</td>)}
+            <td className="col-total">{q(t.total) || '0'}</td>
           </tr>
           {t.absences.map((a) => (
             <tr key={a.cle} className="ligne-absence">
               <th scope="row" className="col-chantier">{a.nom}<small>hors total</small></th>
               <td className="col-phases" />
               {a.jours.map((v, i) => (
-                <td key={i} className="col-jour">{v === true ? a.nom : v ? afficherHeures(v) : ''}</td>
+                <td key={i} className="col-jour">{texteCase(v, a.nom)}</td>
               ))}
-              <td className="col-total">{a.enJours ? `${a.total} j` : afficherHeures(a.total)}</td>
+              <td className="col-total">{a.enJours ? `${a.total} j` : q(a.total)}</td>
             </tr>
           ))}
+          {t.trajet && (
+            <tr className="ligne-absence">
+              <th scope="row" className="col-chantier">Temps de trajet<small>hors total</small></th>
+              <td className="col-phases" />
+              {t.trajet.jours.map((n, i) => <td key={i} className="col-jour">{n ? `${afficherHeures(n)} h` : ''}</td>)}
+              <td className="col-total">{afficherHeures(t.trajet.total)} h</td>
+            </tr>
+          )}
           {accessoires.map((a) => {
             const jours = t.accessoires[a.cle];
             return (

@@ -538,3 +538,54 @@ button, input, select { font: inherit; }
 }
 .bouton-reprise:hover { background: var(--orange-fonce); color: var(--blanc); }
 .info-reprise { margin-top: 0; }
+
+/* Durée : en heures, journée ou demi-journée */
+.choix-duree { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.choix-duree label {
+  position: relative; display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px;
+  border: 1px solid var(--bordure); border-radius: 999px; background: var(--blanc);
+  font-size: 0.85rem; color: var(--texte); cursor: pointer;
+}
+.choix-duree input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.choix-duree label.actif { border-color: var(--noir); background: var(--noir); color: var(--blanc); font-weight: 700; }
+.choix-duree label:has(input:focus-visible) { outline: 2px solid var(--orange); outline-offset: 2px; }
+.duree-fixe {
+  display: flex; align-items: center; justify-content: center; height: 48px;
+  border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--fond);
+  font-weight: 700; color: var(--titre);
+}
+fieldset.champ { border: 0; padding: 0; margin: 0 0 14px; }
+
+/* Temps de trajet */
+.trajet { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--bordure); }
+.trajet .ligne-heures { width: 100%; max-width: 220px; }
+.trajet .champ { margin: 0; }
+.trajet .champ-aide { margin-top: 6px; }
+
+/* Recherche (direction, secrétariat) */
+.filtres h2 { font-size: 1.2rem; margin-bottom: 12px; }
+.filtres-grille { display: grid; grid-template-columns: 1fr; gap: 0 12px; }
+@media (min-width: 640px) { .filtres-grille { grid-template-columns: 1fr 1fr; } }
+.filtres .case { margin-top: 4px; }
+.resume-recherche {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px;
+  margin: 16px 0 10px;
+}
+.bouton-pdf-recherche { width: auto; margin: 0; padding: 0 16px; }
+
+/* Listes avec plusieurs boutons */
+.element-statique { cursor: default; }
+.element-lien {
+  flex: 1; min-width: 0; padding: 0; background: none; border: 0; text-align: left;
+  cursor: pointer; color: inherit; font: inherit;
+}
+.bouton-pdf-petit { width: auto; height: 34px; margin: 0; padding: 0 14px; }
+.actions-demande { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 12px 12px; }
+.actions-demande .bouton, .actions-demande .bouton-secondaire { width: auto; height: 40px; margin: 0; padding: 0 18px; }
+.badge-en_attente { background: #fff1dc; color: var(--orange-fonce); }
+.badge-acceptee { background: #e6f4ea; color: #1e6b34; }
+.badge-refusee { background: #fdecea; color: #a12a1f; }
+.info-validee { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.info-validee .bouton-secondaire { width: auto; margin: 0; padding: 0 16px; }
+.erreur-texte { color: #a12a1f; font-size: 0.85rem; }
+.titre-haut { margin-top: 0; }

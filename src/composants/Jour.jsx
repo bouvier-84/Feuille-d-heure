@@ -1,7 +1,8 @@
 import { useId, useState } from 'react';
-import { ABSENCE, ABSENCES, ACCESSOIRES, PHASES } from '../constantes.js';
+import { ABSENCE, ABSENCES, ACCESSOIRES, DUREES, PHASES } from '../constantes.js';
 import {
-  absenceVide, afficherHeures, heuresAbsence, heuresJour, heuresLigne, jourRempli, ligneVide,
+  absenceVide, afficherJours, afficherQuantite, heuresAbsence, heuresLigne, heuresTrajet, jourRempli,
+  ligneVide, quantiteAbsence, quantiteJour,
 } from '../feuille.js';
 
 // Une journée de la feuille : une ou plusieurs lignes (chantier + heures + phases),
@@ -11,13 +12,15 @@ export default function Jour({
 }) {
   const [ouvert, setOuvert] = useState(ouvertParDefaut);
   const idContenu = useId();
-  const total = heuresJour(jour);
+  const total = afficherQuantite(quantiteJour(jour));
   const rempli = jourRempli(jour);
   const absence = jour.absence && ABSENCE[jour.absence.type];
-  const hAbsence = heuresAbsence(jour.absence);
+  const qAbsence = afficherQuantite(quantiteAbsence(jour.absence));
+  const trajet = heuresTrajet(jour);
   const resume = [
     ...jour.lignes.filter((l) => l.chantierId).map((l) => l.chantierNom),
-    ...(absence ? [`${absence.nom}${hAbsence ? ` ${afficherHeures(hAbsence)} h` : ''}`] : []),
+    ...(absence ? [`${absence.nom}${qAbsence ? ` ${qAbsence}` : ''}`] : []),
+    ...(trajet ? [`trajet ${afficherQuantite({ h: trajet, j: 0 })}`] : []),
   ].join(', ');
 
   const majLigne = (i, ligne) =>
@@ -37,6 +40,7 @@ export default function Jour({
       lignes: veille.lignes.map((l) => ({ ...l, phases: { ...l.phases } })),
       accessoires: [...veille.accessoires],
       absence: veille.absence ? { ...veille.absence } : null,
+      trajetSaisie: veille.trajetSaisie || '',
     });
   const majAbsence = (absenceModifiee) => onChange({ ...jour, absence: absenceModifiee });
 
@@ -50,7 +54,7 @@ export default function Jour({
           {!ouvert && resume && <span className="jour-resume">{resume}</span>}
         </span>
         <span className="jour-total">
-          {total ? `${afficherHeures(total)} h` : absence && !absence.compte ? <span className="jour-absence">{absence.nom}</span> : '–'}
+          {total || (absence && !absence.compte ? <span className="jour-absence">{absence.nom}</span> : '–')}
         </span>
         <span className="jour-chevron" aria-hidden="true">▾</span>
       </button>
@@ -91,6 +95,11 @@ export default function Jour({
               corrige={corrections?.absence} />
           )}
 
+          {(modifiable || trajet != null) && (
+            <Trajet valeur={jour.trajetSaisie ?? ''} modifiable={modifiable} corrige={corrections?.trajet}
+              onChange={(v) => onChange({ ...jour, trajetSaisie: v })} />
+          )}
+
           <fieldset className="accessoires">
             <legend>Accessoires</legend>
             <div className="puces">
@@ -123,21 +132,24 @@ function Absence({ absence, modifiable, onChange, corrige }) {
           <label className="champ-label" htmlFor={`${id}-t`}>Absence ou formation</label>
           <select id={`${id}-t`} value={absence?.type || ''} disabled={!modifiable} className={classe}
             onChange={(e) => onChange(e.target.value
-              ? { ...absenceVide(e.target.value), saisie: absence?.saisie || '', precision: absence?.precision || '' }
+              ? {
+                  ...absenceVide(e.target.value), duree: absence?.duree || 'h',
+                  saisie: absence?.saisie || '', precision: absence?.precision || '',
+                }
               : null)}>
             <option value="">Aucune</option>
             {ABSENCES.filter((a) => !a.masque || a.cle === absence?.type).map((a) => <option key={a.cle} value={a.cle}>{a.nom}</option>)}
           </select>
         </div>
         {def?.heures && (
-          <div className="champ ligne-heures">
-            <label className="champ-label" htmlFor={`${id}-h`}>Heures</label>
-            <input id={`${id}-h`} inputMode="decimal" placeholder="0" value={absence.saisie}
-              disabled={!modifiable} aria-invalid={Number.isNaN(h) || undefined} className={classe}
-              onChange={(e) => onChange({ ...absence, saisie: e.target.value })} />
-          </div>
+          <ChampDuree id={`${id}-h`} duree={absence.duree} saisie={absence.saisie} invalide={Number.isNaN(h)}
+            modifiable={modifiable} classe={classe} onChange={(saisie) => onChange({ ...absence, saisie })} />
         )}
       </div>
+      {def?.heures && (
+        <ChoixDuree duree={absence.duree} modifiable={modifiable}
+          onChange={(duree) => onChange({ ...absence, duree })} />
+      )}
       {Number.isNaN(h) && <p className="champ-erreur">Exemple : 7 ou 7,5</p>}
       {def?.precision && (
         <div className="champ absence-precision">
@@ -147,7 +159,7 @@ function Absence({ absence, modifiable, onChange, corrige }) {
         </div>
       )}
       {def && !def.compte && (
-        <p className="champ-aide">{def.heures ? 'Ces heures ne comptent pas dans le total de la semaine.' : 'Jour férié : aucune heure à saisir.'}</p>
+        <p className="champ-aide">{def.heures ? 'Ne compte pas dans le total de la semaine.' : 'Jour férié : aucune heure à saisir.'}</p>
       )}
     </div>
   );
@@ -199,14 +211,12 @@ function Ligne({ ligne, chantiers, modifiable, numero, onChange, onSupprimer, co
             ))}
           </select>
         </div>
-        <div className="champ ligne-heures">
-          <label className="champ-label" htmlFor={`${id}-h`}>Heures</label>
-          <input id={`${id}-h`} inputMode="decimal" placeholder="0" value={ligne.saisie}
-            disabled={!modifiable} aria-invalid={Number.isNaN(h) || undefined}
-            className={corrections?.heures ? 'corrige' : ''}
-            onChange={(e) => onChange({ ...ligne, saisie: e.target.value })} />
-        </div>
+        <ChampDuree id={`${id}-h`} duree={ligne.duree} saisie={ligne.saisie} invalide={Number.isNaN(h)}
+          modifiable={modifiable} classe={corrections?.heures ? 'corrige' : ''}
+          onChange={(saisie) => onChange({ ...ligne, saisie })} />
       </div>
+      <ChoixDuree duree={ligne.duree} modifiable={modifiable}
+        onChange={(duree) => onChange({ ...ligne, duree })} />
       {Number.isNaN(h) && <p className="champ-erreur">Exemple : 8 ou 8,75</p>}
 
       <div className="phases">
@@ -244,6 +254,60 @@ function Ligne({ ligne, chantiers, modifiable, numero, onChange, onSupprimer, co
           </ul>
         )}
       </div>
+    </div>
+  );
+}
+
+// Case « Heures » : nombre d'heures à taper, ou « 1 j » / « ½ j » si journée.
+function ChampDuree({ id, duree = 'h', saisie, invalide, modifiable, classe, onChange }) {
+  if (duree !== 'h') {
+    return (
+      <div className="champ ligne-heures">
+        <span className="champ-label">Durée</span>
+        <span className={`duree-fixe ${classe}`}>{afficherJours(duree === 'j' ? 1 : 0.5)}</span>
+      </div>
+    );
+  }
+  return (
+    <div className="champ ligne-heures">
+      <label className="champ-label" htmlFor={id}>Heures</label>
+      <input id={id} inputMode="decimal" placeholder="0" value={saisie}
+        disabled={!modifiable} aria-invalid={invalide || undefined} className={classe}
+        onChange={(e) => onChange(e.target.value)} />
+    </div>
+  );
+}
+
+// Choix : en heures, journée ou demi-journée.
+function ChoixDuree({ duree = 'h', modifiable, onChange }) {
+  const nom = useId();
+  if (!modifiable) return null;
+  return (
+    <div className="choix-duree" role="radiogroup" aria-label="Saisir en">
+      {DUREES.map((d) => (
+        <label key={d.cle} className={duree === d.cle ? 'actif' : ''}>
+          <input type="radio" name={nom} checked={duree === d.cle} onChange={() => onChange(d.cle)} />
+          {d.nom}
+        </label>
+      ))}
+    </div>
+  );
+}
+
+function Trajet({ valeur, modifiable, corrige, onChange }) {
+  const id = useId();
+  const h = valeur === '' ? null : Number(String(valeur).replace(',', '.'));
+  const invalide = valeur !== '' && !/^\d{1,2}([.,]\d{1,2})?$/.test(String(valeur).trim());
+  return (
+    <div className="trajet">
+      <div className="champ ligne-heures">
+        <label className="champ-label" htmlFor={id}>Temps de trajet (heures)</label>
+        <input id={id} inputMode="decimal" placeholder="0" value={valeur} disabled={!modifiable}
+          aria-invalid={invalide || undefined} className={corrige ? 'corrige' : ''}
+          onChange={(e) => onChange(e.target.value)} />
+      </div>
+      {invalide && <p className="champ-erreur">Exemple : 1 ou 1,5</p>}
+      {!invalide && h > 0 && <p className="champ-aide">Ne compte pas dans le total de la semaine.</p>}
     </div>
   );
 }

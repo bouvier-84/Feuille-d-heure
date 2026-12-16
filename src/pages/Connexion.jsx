@@ -145,8 +145,8 @@ function FormInscription({ utilisateurSansProfil, setInscriptionEnCours }) {
         compteCree = compte;
       }
       // Le code d'entreprise est vérifié par les règles Firestore, qui ne le
-      // dévoilent pas : on tente d'abord le rôle ouvrier (code ouvrier), puis
-      // le rôle admin (code directeur). Si les deux sont refusés, le code est faux.
+      // dévoilent pas : on tente le rôle ouvrier (code ouvrier), puis admin
+      // (code directeur), puis secrétaire. Si tous sont refusés, le code est faux.
       const profil = {
         prenom: f.prenom.trim(),
         nom: f.nom.trim().toUpperCase(),
@@ -157,11 +157,14 @@ function FormInscription({ utilisateurSansProfil, setInscriptionEnCours }) {
         codeEntreprise: f.codeEntreprise.trim(),
       };
       const ref = doc(db, 'utilisateurs', compte.uid);
-      try {
-        await setDoc(ref, { ...profil, role: 'ouvrier', creeLe: serverTimestamp() });
-      } catch (err) {
-        if (err.code !== 'permission-denied') throw err;
-        await setDoc(ref, { ...profil, role: 'admin', creeLe: serverTimestamp() });
+      const roles = ['ouvrier', 'admin', 'secretaire'];
+      for (const [i, role] of roles.entries()) {
+        try {
+          await setDoc(ref, { ...profil, role, creeLe: serverTimestamp() });
+          break;
+        } catch (err) {
+          if (err.code !== 'permission-denied' || i === roles.length - 1) throw err;
+        }
       }
     } catch (err) {
       if (err.code === 'permission-denied') {

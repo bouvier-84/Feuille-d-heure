@@ -13,27 +13,37 @@ service cloud.firestore {
     function codeValidePourRole(code, role) {
       let codes = get(/databases/$(database)/documents/config/inscription).data;
       return (role == 'ouvrier' && code == codes.get('code', null))
-          || (role == 'admin' && code == codes.get('codeAdmin', null));
+          || (role == 'admin' && code == codes.get('codeAdmin', null))
+          || (role == 'secretaire' && code == codes.get('codeSecretaire', null));
+    }
+
+    function monRole() {
+      return get(/databases/$(database)/documents/utilisateurs/$(request.auth.uid)).data.role;
     }
 
     function estAdmin() {
-      return connecte()
-        && get(/databases/$(database)/documents/utilisateurs/$(request.auth.uid)).data.role == 'admin';
+      return connecte() && monRole() == 'admin';
+    }
+
+    function estSecretaire() {
+      return connecte() && monRole() == 'secretaire';
     }
 
     // Réglages de l'entreprise. config/inscription contient les codes demandés
-    // à l'inscription : « code » (ouvriers) et « codeAdmin » (directeurs).
+    // à l'inscription : « code » (ouvriers), « codeAdmin » (directeurs) et
+    // « codeSecretaire » (secrétariat).
     // Seuls les directeurs peuvent les lire.
     match /config/{document} {
       allow read, write: if estAdmin();
     }
 
     // Profils. Chacun crée son propre profil avec un code d'entreprise : le code
-    // ouvrier donne le rôle « ouvrier », le code directeur le rôle « admin ».
+    // ouvrier donne le rôle « ouvrier », le code directeur le rôle « admin »,
+    // le code secrétariat le rôle « secretaire ».
     // Personne ne peut s'assigner des chantiers ni changer son rôle ensuite.
     // Les directeurs (role == 'admin') gèrent tous les profils.
     match /utilisateurs/{uid} {
-      allow read: if connecte() && (request.auth.uid == uid || estAdmin());
+      allow read: if connecte() && (request.auth.uid == uid || estAdmin() || estSecretaire());
 
       allow create: if connecte()
         && request.auth.uid == uid
@@ -48,7 +58,7 @@ service cloud.firestore {
         && request.resource.data.creeLe == request.time
         && ((request.resource.data.statut == 'salarie' && request.resource.data.agence == null)
             || (request.resource.data.statut == 'interimaire'
-                && request.resource.data.agence in ['e-keep', 'RECRUTOP', 'MARS INTERIM', 'SIM PARIS']))
+                && request.resource.data.agence in ['e-keep', 'RECRUTOP', 'MARS INTERIM', 'SIM PARIS', 'PASSEREL']))
         && request.resource.data.codeEntreprise is string
         && request.resource.data.codeEntreprise.size() > 0
         && codeValidePourRole(request.resource.data.codeEntreprise, request.resource.data.role);
@@ -75,8 +85,8 @@ service cloud.firestore {
         return get(/databases/$(database)/documents/utilisateurs/$(request.auth.uid)).data;
       }
 
-      allow get: if proprietaire() || estAdmin();
-      allow list: if (connecte() && resource.data.ouvrierId == request.auth.uid) || estAdmin();
+      allow get: if proprietaire() || estAdmin() || estSecretaire();
+      allow list: if (connecte() && resource.data.ouvrierId == request.auth.uid) || estAdmin() || estSecretaire();
 
       // L'ouvrier crée sa feuille en brouillon, avec les informations de son profil.
       allow create: if proprietaire()
@@ -106,8 +116,56 @@ service cloud.firestore {
         && request.resource.data.remarques is string && request.resource.data.remarques.size() <= 2000
         && request.resource.data.majLe == request.time;
 
+      // Le secrétariat peut corriger les heures, sans changer l'état de la feuille.
+      allow update: if estSecretaire()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+             ['jours', 'remarques', 'versionCorrigee', 'corrigeeLe', 'corrigeePar', 'majLe'])
+        && request.resource.data.jours is list && request.resource.data.jours.size() == 7
+        && request.resource.data.remarques is string && request.resource.data.remarques.size() <= 2000;
+
       // Les directeurs peuvent tout faire : corriger, renvoyer, valider.
       allow update, delete: if estAdmin();
+    }
+
+    // Demandes de congé payé, RTT ou congé sans solde. L'ouvrier crée sa demande
+    // (en attente) et peut la retirer tant qu'elle n'a pas reçu de réponse ;
+    // un directeur l'accepte ou la refuse.
+    match /demandes/{demandeId} {
+      function profilDemandeur() {
+        return get(/databases/$(database)/documents/utilisateurs/$(request.auth.uid)).data;
+      }
+      function date(d) {
+        return d is string && d.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}');
+      }
+
+      allow read: if (connecte() && resource.data.ouvrierId == request.auth.uid) || estAdmin();
+
+      allow create: if connecte()
+        && request.resource.data.keys().hasOnly(
+             ['ouvrierId', 'prenom', 'nom', 'statut', 'agence', 'type', 'du', 'au', 'debut', 'fin',
+              'nbJours', 'motif', 'etat', 'creeLe'])
+        && request.resource.data.ouvrierId == request.auth.uid
+        && request.resource.data.prenom == profilDemandeur().prenom
+        && request.resource.data.nom == profilDemandeur().nom
+        && request.resource.data.statut == profilDemandeur().statut
+        && request.resource.data.agence == profilDemandeur().agence
+        && request.resource.data.type in ['conge', 'rtt', 'sansSolde']
+        && date(request.resource.data.du) && date(request.resource.data.au)
+        && request.resource.data.du <= request.resource.data.au
+        && request.resource.data.debut in ['matin', 'apres-midi']
+        && request.resource.data.fin in ['midi', 'soir']
+        && request.resource.data.nbJours is number && request.resource.data.nbJours > 0
+        && request.resource.data.motif is string && request.resource.data.motif.size() <= 500
+        && request.resource.data.etat == 'en_attente'
+        && request.resource.data.creeLe == request.time;
+
+      allow delete: if (connecte() && resource.data.ouvrierId == request.auth.uid
+                        && resource.data.etat == 'en_attente') || estAdmin();
+
+      allow update: if estAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+             ['etat', 'reponsePar', 'reponseLe', 'messageReponse'])
+        && request.resource.data.etat in ['en_attente', 'acceptee', 'refusee'];
     }
   }
 }

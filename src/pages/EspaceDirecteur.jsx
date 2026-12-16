@@ -5,9 +5,13 @@ import FeuilleDirecteur from './directeur/FeuilleDirecteur.jsx';
 import Chantiers from './directeur/Chantiers.jsx';
 import Ouvriers from './directeur/Ouvriers.jsx';
 import Codes from './directeur/Codes.jsx';
+import Recherche, { filtresParDefaut } from './directeur/Recherche.jsx';
+import Conges from './directeur/Conges.jsx';
 
 const ONGLETS = [
   { cle: 'feuilles', nom: 'Feuilles' },
+  { cle: 'recherche', nom: 'Recherche' },
+  { cle: 'conges', nom: 'Congés' },
   { cle: 'chantiers', nom: 'Chantiers' },
   { cle: 'ouvriers', nom: 'Ouvriers' },
   { cle: 'codes', nom: 'Codes' },
@@ -19,6 +23,7 @@ export default function EspaceDirecteur({ profil }) {
   // Gardés ici pour retrouver la même liste en revenant d'une feuille.
   const [vue, setVue] = useState('a_traiter');
   const [lundi, setLundi] = useState(() => lundiDe(new Date()));
+  const [filtres, setFiltres] = useState(filtresParDefaut);
 
   if (feuilleOuverte) {
     return <FeuilleDirecteur id={feuilleOuverte} profil={profil} onRetour={() => setFeuilleOuverte(null)} />;
@@ -37,6 +42,10 @@ export default function EspaceDirecteur({ profil }) {
       {onglet === 'feuilles' && (
         <ListeFeuilles vue={vue} setVue={setVue} lundi={lundi} setLundi={setLundi} onOuvrir={setFeuilleOuverte} />
       )}
+      {onglet === 'recherche' && (
+        <Recherche filtres={filtres} setFiltres={setFiltres} onOuvrir={setFeuilleOuverte} />
+      )}
+      {onglet === 'conges' && <Conges profil={profil} />}
       {onglet === 'chantiers' && <Chantiers />}
       {onglet === 'ouvriers' && <Ouvriers />}
       {onglet === 'codes' && <Codes />}

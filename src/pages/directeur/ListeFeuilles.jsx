@@ -3,7 +3,7 @@ import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { db } from '../../firebase.js';
 import { ETATS, STATUTS } from '../../constantes.js';
 import { messageErreur } from '../../erreurs.js';
-import { afficherHeures, heuresSemaine } from '../../feuille.js';
+import { afficherQuantite, ajouter, quantiteLigne, totalSemaine, ZERO } from '../../feuille.js';
 import { ajouterJours, dateISO, depuisISO, libelleSemaine, lundiDe, semaineISO } from '../../semaines.js';
 import { telechargerPDF } from '../../pdf.js';
 
@@ -29,7 +29,7 @@ export default function ListeFeuilles({ vue, setVue, lundi, setLundi, onOuvrir }
   }, [vue, annee, semaine]);
 
   useEffect(() => onSnapshot(collection(db, 'utilisateurs'), (s) =>
-    setOuvriers(s.docs.map((d) => ({ id: d.id, ...d.data() })).filter((u) => u.role !== 'admin'))), []);
+    setOuvriers(s.docs.map((d) => ({ id: d.id, ...d.data() })).filter((u) => !u.role || u.role === 'ouvrier'))), []);
   useEffect(() => onSnapshot(collection(db, 'chantiers'), (s) =>
     setChantiers(s.docs.map((d) => ({ id: d.id, ...d.data() }))
       .sort((a, b) => a.nom.localeCompare(b.nom, 'fr')))), []);
@@ -134,7 +134,7 @@ export default function ListeFeuilles({ vue, setVue, lundi, setLundi, onOuvrir }
                           <span className="numero">{STATUTS[o.statut]}{o.agence ? ` · ${o.agence}` : ''}</span>
                         </span>
                         <span className="sous-texte">
-                          {brouillon ? `En cours de saisie · ${afficherHeures(heuresSemaine(brouillon)) || 0} h` : 'Rien saisi'}
+                          {brouillon ? `En cours de saisie · ${totalSemaine(brouillon)}` : 'Rien saisi'}
                         </span>
                       </button>
                     </li>
@@ -152,8 +152,8 @@ export default function ListeFeuilles({ vue, setVue, lundi, setLundi, onOuvrir }
 function LigneFeuille({ feuille, avecSemaine, chantier, onOuvrir }) {
   const noms = [...new Set(feuille.jours.flatMap((j) => j.lignes.map((l) => l.chantierNom)).filter(Boolean))];
   const heuresChantier = chantier
-    ? feuille.jours.reduce((s, j) => s + j.lignes.filter((l) => l.chantierId === chantier)
-      .reduce((x, l) => x + (l.heures || 0), 0), 0)
+    ? feuille.jours.reduce((t, j) => j.lignes.filter((l) => l.chantierId === chantier)
+      .reduce((x, l) => ajouter(x, quantiteLigne(l)), t), ZERO)
     : null;
   return (
     <li className="element">
@@ -167,7 +167,7 @@ function LigneFeuille({ feuille, avecSemaine, chantier, onOuvrir }) {
           <span className="sous-texte">{noms.join(', ') || 'Aucun chantier'}</span>
         </span>
         <span className="element-droite">
-          <strong>{afficherHeures(heuresChantier ?? heuresSemaine(feuille)) || 0} h</strong>
+          <strong>{heuresChantier ? afficherQuantite(heuresChantier) || '0 h' : totalSemaine(feuille)}</strong>
           <span className={`badge badge-${feuille.etat}`}>{ETATS[feuille.etat]}</span>
         </span>
       </button>

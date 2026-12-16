@@ -6,7 +6,7 @@ import { db } from '../firebase.js';
 import { ABSENCE, ACCESSOIRES, ETATS, JOURS } from '../constantes.js';
 import { messageErreur } from '../erreurs.js';
 import {
-  afficherHeures, corrections as calculerCorrections, datesSemaine, heuresSemaine, idFeuille,
+  afficherHeures, afficherQuantite, corrections as calculerCorrections, datesSemaine, idFeuille, totalSemaine,
   joursPourAfficher, jourRempli,
   joursPourEnregistrer, nouvelleFeuille, problemes, totaux,
 } from '../feuille.js';
@@ -17,8 +17,7 @@ import Jour from '../composants/Jour.jsx';
 
 const DELAI_ENREGISTREMENT = 800; // ms après la dernière frappe
 
-export default function SaisieSemaine({ profil }) {
-  const [lundi, setLundi] = useState(() => lundiDe(new Date()));
+export default function SaisieSemaine({ profil, lundi, setLundi }) {
   const [chantiers, setChantiers] = useState(null);
   const [feuille, setFeuille] = useState(null); // version affichée (avec la saisie en cours)
   const [enregistrement, setEnregistrement] = useState('');
@@ -160,6 +159,7 @@ export default function SaisieSemaine({ profil }) {
       }),
       accessoires: [...(j.accessoires || [])],
       absence: null,
+      trajet: j.trajet ?? null,
     }));
     modifier((f) => ({ ...f, jours: joursPourAfficher(copie) }));
     setReprise(ignorees
@@ -269,7 +269,10 @@ export default function SaisieSemaine({ profil }) {
             <p className="info">Feuille envoyée : elle est en attente de validation par votre responsable.</p>
           )}
           {feuille.etat === 'validee' && (
-            <p className="info">Feuille validée par votre responsable.</p>
+            <div className="info info-validee">
+              <span>Feuille validée par votre responsable.</span>
+              <BoutonPDF feuille={feuille} />
+            </div>
           )}
 
           {corr?.auMoinsUne && (
@@ -323,7 +326,7 @@ export default function SaisieSemaine({ profil }) {
             <div className="barre-envoi">
               <div>
                 <span className="barre-envoi-label">Total semaine</span>
-                <strong>{afficherHeures(heuresSemaine(feuille)) || '0'} h</strong>
+                <strong>{totalSemaine(feuille)}</strong>
               </div>
               <button className="bouton" onClick={envoyer} disabled={envoi || chantiers.length === 0}>
                 {envoi ? 'Envoi…' : feuille.etat === 'a_corriger' ? 'Renvoyer' : 'Envoyer la feuille'}
@@ -336,28 +339,55 @@ export default function SaisieSemaine({ profil }) {
   );
 }
 
+// Téléchargement (pour impression) de la feuille validée.
+export function BoutonPDF({ feuille, petit }) {
+  const [etat, setEtat] = useState('');
+  async function telecharger() {
+    setEtat('creation');
+    try {
+      const { telechargerPDF, nomFichier } = await import('../pdf.js');
+      await telechargerPDF([feuille], nomFichier(feuille));
+      setEtat('');
+    } catch {
+      setEtat('erreur');
+    }
+  }
+  return (
+    <>
+      <button className={petit ? 'bouton-secondaire bouton-pdf-petit' : 'bouton-secondaire'} onClick={telecharger}
+        disabled={etat === 'creation'}>
+        {etat === 'creation' ? 'Création…' : petit ? 'PDF' : 'Télécharger / imprimer (PDF)'}
+      </button>
+      {etat === 'erreur' && <span className="erreur-texte">Le PDF n’a pas pu être créé.</span>}
+    </>
+  );
+}
+
 function IndicateurEnregistrement({ etat }) {
   const textes = { a_enregistrer: 'Modifications en cours…', enregistrement: 'Enregistrement…', ok: 'Enregistré' };
   return <span className="enregistrement" aria-live="polite">{textes[etat] || ''}</span>;
 }
 
 function Recapitulatif({ feuille }) {
-  const { chantiers, accessoires, absences } = totaux(feuille);
-  if (!chantiers.length && !Object.keys(accessoires).length && !Object.keys(absences).length) return null;
+  const { chantiers, accessoires, absences, trajet } = totaux(feuille);
+  if (!chantiers.length && !Object.keys(accessoires).length && !Object.keys(absences).length && !trajet) return null;
   return (
     <section className="carte recap" aria-label="Récapitulatif de la semaine">
       <h2>Récapitulatif</h2>
       <dl>
-        {chantiers.map(([nom, h]) => (
-          <div key={nom}><dt>{nom}</dt><dd>{afficherHeures(h)} h</dd></div>
+        {chantiers.map(([nom, q]) => (
+          <div key={nom}><dt>{nom}</dt><dd>{afficherQuantite(q)}</dd></div>
         ))}
-        <div className="recap-total"><dt>Total</dt><dd>{afficherHeures(heuresSemaine(feuille)) || '0'} h</dd></div>
+        <div className="recap-total"><dt>Total</dt><dd>{totalSemaine(feuille)}</dd></div>
         {Object.entries(absences).map(([type, t]) => (
           <div key={type} className="recap-absence">
             <dt>{ABSENCE[type].nom} <small>(hors total)</small></dt>
-            <dd>{ABSENCE[type].heures ? `${afficherHeures(t.heures) || 0} h` : `${t.jours} jour${t.jours > 1 ? 's' : ''}`}</dd>
+            <dd>{ABSENCE[type].heures ? afficherQuantite(t.q) || '0 h' : `${t.jours} jour${t.jours > 1 ? 's' : ''}`}</dd>
           </div>
         ))}
+        {trajet > 0 && (
+          <div className="recap-absence"><dt>Temps de trajet <small>(hors total)</small></dt><dd>{afficherHeures(trajet)} h</dd></div>
+        )}
         {ACCESSOIRES.filter((a) => accessoires[a.cle]).map((a) => (
           <div key={a.cle}><dt>{a.nom}</dt><dd>{accessoires[a.cle]}</dd></div>
         ))}

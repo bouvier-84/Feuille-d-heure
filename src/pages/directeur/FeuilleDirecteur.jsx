@@ -4,7 +4,7 @@ import { db } from '../../firebase.js';
 import { ETATS, JOURS, STATUTS } from '../../constantes.js';
 import { messageErreur } from '../../erreurs.js';
 import {
-  afficherHeures, datesSemaine, heuresSemaine, joursPourAfficher, joursPourEnregistrer, problemes,
+  datesSemaine, joursPourAfficher, joursPourEnregistrer, problemes, totalSemaine,
 } from '../../feuille.js';
 import { depuisISO, jourCourt, libelleSemaine } from '../../semaines.js';
 import Jour from '../../composants/Jour.jsx';
@@ -12,6 +12,9 @@ import TableauSemaine from '../../composants/TableauSemaine.jsx';
 import { nomFichier, telechargerPDF } from '../../pdf.js';
 
 export default function FeuilleDirecteur({ id, profil, onRetour }) {
+  // Le secrétariat peut corriger les heures et télécharger le PDF, mais ni
+  // valider ni renvoyer une feuille.
+  const directeur = profil.role === 'admin';
   const [feuille, setFeuille] = useState(null);
   const [chantiers, setChantiers] = useState([]);
   const [edition, setEdition] = useState(null); // copie modifiable pendant la correction
@@ -147,7 +150,7 @@ export default function FeuilleDirecteur({ id, profil, onRetour }) {
       ) : (
         <>
           <TableauSemaine feuille={feuille} dates={dates.map(jourCourt)} />
-          <p className="total-feuille">Total de la semaine : <strong>{afficherHeures(heuresSemaine(feuille)) || 0} h</strong></p>
+          <p className="total-feuille">Total de la semaine : <strong>{totalSemaine(feuille)}</strong></p>
 
           <section className="remarques-lecture">
             <h2>Remarques particulières</h2>
@@ -174,7 +177,7 @@ export default function FeuilleDirecteur({ id, profil, onRetour }) {
             <>
               {erreur && <p className="erreur" role="alert">{erreur}</p>}
               <div className="actions-feuille">
-                {feuille.etat === 'envoyee' && (
+                {directeur && feuille.etat === 'envoyee' && (
                   <button className="bouton bouton-valider" disabled={envoi}
                     onClick={() => action({ etat: 'validee', valideeLe: serverTimestamp(), validePar: signature })}>
                     Valider la feuille
@@ -183,12 +186,12 @@ export default function FeuilleDirecteur({ id, profil, onRetour }) {
                 {feuille.etat !== 'brouillon' && (
                   <button className="bouton-secondaire" onClick={commencerEdition}>Corriger moi-même</button>
                 )}
-                {(feuille.etat === 'envoyee' || feuille.etat === 'validee') && (
+                {directeur && (feuille.etat === 'envoyee' || feuille.etat === 'validee') && (
                   <button className="bouton-secondaire" onClick={() => { setEdition(null); setRenvoi(''); }}>
                     Renvoyer pour correction
                   </button>
                 )}
-                {feuille.etat === 'validee' && (
+                {directeur && feuille.etat === 'validee' && (
                   <button className="lien" disabled={envoi}
                     onClick={() => window.confirm('Annuler la validation de cette feuille ?') &&
                       action({ etat: 'envoyee', validePar: '' })}>

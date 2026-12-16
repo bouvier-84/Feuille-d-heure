@@ -25,8 +25,8 @@ export default function Ouvriers() {
   const filtre = recherche.trim().toLowerCase();
   const correspond = (u) => !filtre ||
     `${u.prenom} ${u.nom} ${u.email} ${u.agence || ''}`.toLowerCase().includes(filtre);
-  const ouvriers = utilisateurs.filter((u) => u.role !== 'admin' && correspond(u));
-  const directeurs = utilisateurs.filter((u) => u.role === 'admin' && correspond(u));
+  const ouvriers = utilisateurs.filter((u) => (!u.role || u.role === 'ouvrier') && correspond(u));
+  const directeurs = utilisateurs.filter((u) => (u.role === 'admin' || u.role === 'secretaire') && correspond(u));
 
   return (
     <div>
@@ -44,13 +44,13 @@ export default function Ouvriers() {
 
       {directeurs.length > 0 && (
         <>
-          <h2 className="titre-section">Directeurs ({directeurs.length})</h2>
+          <h2 className="titre-section">Direction et secrétariat ({directeurs.length})</h2>
           <ul className="liste">
             {directeurs.map((u) => (
               <li key={u.id} className="element">
                 <div className="element-texte">
                   <strong>{u.prenom} {u.nom}</strong>
-                  <span className="numero">{u.email}</span>
+                  <span className="numero">{u.role === 'secretaire' ? 'Secrétariat' : 'Directeur'} · {u.email}</span>
                 </div>
               </li>
             ))}

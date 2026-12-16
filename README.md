@@ -14,11 +14,13 @@ et téléchargent chaque feuille en PDF.
 1. **Règles de sécurité** : copier le contenu de [`firestore.rules`](firestore.rules) dans la console
    Firebase, *Firestore Database → Règles*, puis **Publier**. À refaire à chaque modification du fichier.
 2. **Codes d'entreprise** : dans *Firestore Database → Données*, collection `config`,
-   document `inscription`, deux champs de type *string* :
+   document `inscription`, champs de type *string* :
    - `code` : le code à donner aux ouvriers (crée un compte ouvrier) ;
-   - `codeAdmin` : le code réservé aux directeurs (crée un compte directeur).
+   - `codeAdmin` : le code réservé aux directeurs (crée un compte directeur) ;
+   - `codeSecretaire` (facultatif) : le code du secrétariat. Il se règle aussi depuis
+     l'onglet **Codes** de l'espace directeur.
 
-   Majuscules et chiffres uniquement, et deux codes différents. Pour changer un code, il suffit
+   Majuscules et chiffres uniquement, et des codes tous différents. Pour changer un code, il suffit
    de modifier le champ : les comptes déjà créés ne sont pas touchés.
 3. **Domaine autorisé** : *Authentication → Paramètres → Domaines autorisés*, ajouter
    `bouvier-84.github.io`.
@@ -32,14 +34,32 @@ et il faut le changer s'il a pu être divulgué.
 Il reste possible de passer un compte existant en directeur à la main : dans
 *Firestore Database → Données → utilisateurs → (son document)*, champ `role` : `ouvrier` → `admin`.
 
+## Espace secrétariat
+
+La secrétaire crée son compte avec le **code secrétariat**. Elle n'a qu'un écran : la
+recherche (personne, période du … au …, chantier). Elle peut ouvrir une feuille, la télécharger
+en PDF et **corriger les heures** (l'ouvrier voit la correction en vert), mais pas valider ni
+renvoyer une feuille, ni voir les codes et les demandes de congé.
+
+## Saisie : heures, journée ou demi-journée
+
+Sur chaque ligne de chantier et pour chaque absence, l'ouvrier choisit **En heures**,
+**Journée** ou **Demi-journée**. Les journées ne sont pas converties en heures : les totaux
+s'affichent par exemple « 32 h + 1 j ».
+
+Le **temps de trajet** se saisit en heures pour chaque jour ; il est affiché à part
+(« hors total ») dans le récapitulatif, le tableau et le PDF.
+
 ## Absences et formation
 
 Chaque jour peut porter une absence ou une formation (une au plus) :
 
-| Type | Heures saisies | Dans le total de la semaine |
+| Type | Durée saisie | Dans le total de la semaine |
 |---|---|---|
 | Férié | non | non (compté en jours) |
 | Congé payé | oui | non |
+| RTT | oui | non |
+| Congé sans solde | oui | non |
 | Maladie | oui | non |
 | École / Formation (avec une précision facultative) | oui | **oui** |
 
@@ -56,6 +76,17 @@ chantiers, heures, phases et accessoires de la semaine d'avant. Les absences (f�
 congé…) et les remarques ne sont pas reprises, ni les chantiers qui ne sont plus
 assignés à l'ouvrier. Si la semaine contient déjà une saisie, une confirmation est demandée.
 
+## Espace ouvrier
+
+- **Saisie** : la semaine en cours (voir plus haut).
+- **Mes feuilles** : toutes ses feuilles, par semaine. Une feuille **validée** par la direction
+  peut être téléchargée en PDF pour l'imprimer.
+- **Congés** : demande de congé payé, RTT ou congé sans solde du … au … (premier jour
+  l'après-midi, dernier jour le matin possibles). Le nombre de jours ouvrés est calculé
+  (week-ends et jours fériés exclus). La demande reste en attente jusqu'à la réponse de la
+  direction ; elle n'est **pas** inscrite sur la feuille d'heures. Une fois acceptée, elle se
+  télécharge en PDF (document à part, avec cases de signature).
+
 ## Espace directeur
 
 - **Feuilles** : « À traiter » (feuilles envoyées, toutes semaines) ou « Par semaine »
@@ -67,24 +98,35 @@ assignés à l'ouvrier. Si la semaine contient déjà une saisie, une confirmati
   paysage repris du relevé Excel ; en-tête Atelier Bouvier pour les salariés, nom de l'agence
   pour les intérimaires ; seuls les phases et accessoires cochés y figurent. Le PDF est créé
   dans le navigateur, rien n'est stocké.
+- **Recherche** : retrouver les feuilles d'une personne, d'une date à une autre, sur un
+  chantier (chaque filtre est facultatif), avec le total sur la période et un PDF des
+  feuilles trouvées.
+- **Congés** : demandes en attente (accepter ou refuser avec un commentaire) et historique,
+  avec le PDF de chaque demande.
 - **Chantiers** : création, modification, archivage.
 - **Ouvriers** : choix des chantiers de chaque ouvrier.
-- **Codes** : codes d'inscription ouvrier et directeur.
+- **Codes** : codes d'inscription ouvrier, directeur et secrétariat.
 
 ## Données
 
-- `config/inscription` : `{ code, codeAdmin }`, lisible uniquement par les directeurs.
+- `config/inscription` : `{ code, codeAdmin, codeSecretaire }`, lisible uniquement par les directeurs.
 - `utilisateurs/{uid}` : `prenom`, `nom`, `email`, `statut` (`salarie` | `interimaire`), `agence`
-  (agence d'intérim ou `null`), `role` (`ouvrier` | `admin`), `chantiers` (ID des chantiers assignés), `creeLe`.
+  (agence d'intérim ou `null`), `role` (`ouvrier` | `admin` | `secretaire`), `chantiers` (ID des chantiers assignés), `creeLe`.
 - `chantiers/{id}` : `nom`, `numero`, `actif`.
 - `feuilles/{uid}_{année}-S{semaine}` : une feuille par ouvrier et par semaine.
   - en-tête copiée du profil : `ouvrierId`, `prenom`, `nom`, `statut`, `agence` ; `annee`, `semaine`, `lundi` ;
   - `etat` : `brouillon` → `envoyee` → (`a_corriger` → `envoyee`) → `validee` ;
-  - `jours` : 7 jours (lundi → dimanche), chacun `{ lignes: [{ chantierId, chantierNom, heures, phases: { code: texte } }], accessoires: [...], absence: null | { type, heures, precision } }` ;
+  - `jours` : 7 jours (lundi → dimanche), chacun `{ lignes: [{ chantierId, chantierNom, duree, heures, phases: { code: texte } }], accessoires: [...], absence: null | { type, duree, heures, precision }, trajet }`
+    (`duree` : `h` en heures, `j` journée, `dj` demi-journée ; `trajet` en heures ou `null`) ;
   - `remarques`, `messageCorrection` (écrit par le directeur), `envoyeeLe`, `majLe` ;
   - `versionOuvrier` (copie de la saisie au moment de l'envoi) et `versionCorrigee` (copie après
     correction par un directeur) : leurs différences sont affichées en vert à l'ouvrier ;
   - `corrigeePar`, `corrigeeLe`, `validePar`, `valideeLe`.
+
+- `demandes/{id}` : demandes de congé. `ouvrierId`, `prenom`, `nom`, `statut`, `agence`,
+  `type` (`conge` | `rtt` | `sansSolde`), `du`, `au` (AAAA-MM-JJ), `debut` (`matin` | `apres-midi`),
+  `fin` (`midi` | `soir`), `nbJours`, `motif`, `etat` (`en_attente` | `acceptee` | `refusee`),
+  `creeLe`, puis `reponsePar`, `reponseLe`, `messageReponse`.
 
 ## Développement
 

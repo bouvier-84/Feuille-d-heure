@@ -5,7 +5,7 @@ export const STATUTS = {
 
 // Agences d'intérim reprises du modèle Excel. Le nom de l'agence figure
 // dans l'en-tête de la feuille d'heure des intérimaires.
-export const AGENCES = ['e-keep', 'RECRUTOP', 'MARS INTERIM', 'SIM PARIS'];
+export const AGENCES = ['e-keep', 'RECRUTOP', 'MARS INTERIM', 'SIM PARIS', 'PASSEREL'];
 
 // Phases reprises du modèle Excel.
 export const PHASES = [
@@ -50,13 +50,34 @@ export const ETATS = {
 };
 
 // Absences et formation, une au plus par jour.
-// heures : l'ouvrier indique un nombre d'heures ; compte : ces heures entrent
-// dans le total de la semaine (seule la formation, assimilée à du travail).
+// heures : l'ouvrier indique une durée (heures, journée ou demi-journée) ;
+// compte : elle entre dans le total de la semaine (seule la formation, assimilée à du travail).
 export const ABSENCES = [
   { cle: 'ferie', nom: 'Férié', heures: false, compte: false },
   { cle: 'conge', nom: 'Congé payé', heures: true, compte: false },
+  { cle: 'rtt', nom: 'RTT', heures: true, compte: false },
+  { cle: 'sansSolde', nom: 'Congé sans solde', heures: true, compte: false },
   { cle: 'maladie', nom: 'Maladie', heures: true, compte: false },
   { cle: 'recup', nom: "Récupération d'heures sup", heures: true, compte: false, masque: true }, // mis de côté pour l'instant
   { cle: 'formation', nom: 'École / Formation', heures: true, compte: true, precision: true },
 ];
 export const ABSENCE = Object.fromEntries(ABSENCES.map((a) => [a.cle, a]));
+
+// Façons de saisir une durée : en heures, une journée ou une demi-journée.
+export const DUREES = [
+  { cle: 'h', nom: 'En heures' },
+  { cle: 'j', nom: 'Journée' },
+  { cle: 'dj', nom: 'Demi-journée' },
+];
+
+// Rôles des comptes (le code d'entreprise saisi à l'inscription décide du rôle).
+export const ROLES = { ouvrier: 'Ouvrier', admin: 'Directeur', secretaire: 'Secrétariat' };
+
+// Demandes de congé.
+export const TYPES_DEMANDE = [
+  { cle: 'conge', nom: 'Congé payé' },
+  { cle: 'rtt', nom: 'RTT' },
+  { cle: 'sansSolde', nom: 'Congé sans solde' },
+];
+export const TYPE_DEMANDE = Object.fromEntries(TYPES_DEMANDE.map((t) => [t.cle, t.nom]));
+export const ETATS_DEMANDE = { en_attente: 'En attente', acceptee: 'Acceptée', refusee: 'Refusée' };

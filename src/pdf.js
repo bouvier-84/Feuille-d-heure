@@ -1,8 +1,8 @@
 // Génération des relevés d'heures en PDF, au format du modèle Excel.
 // Tout se fait dans le navigateur : rien n'est envoyé ni stocké.
-import { ACCESSOIRES, ETATS, NOM_PHASE } from './constantes.js';
-import { afficherHeures, tableauSemaine } from './feuille.js';
-import { ajouterJours, dateLongue, depuisISO, jourCourt, moisAnnee } from './semaines.js';
+import { ACCESSOIRES, ETATS, ETATS_DEMANDE, NOM_PHASE, STATUTS, TYPE_DEMANDE } from './constantes.js';
+import { afficherHeures, afficherQuantite, tableauSemaine, texteCase } from './feuille.js';
+import { ajouterJours, dateComplete, dateLongue, depuisISO, jourCourt, moisAnnee } from './semaines.js';
 
 const MARGE = 12;
 const LARGEUR = 297; // A4 paysage
@@ -33,7 +33,7 @@ async function logo() {
 }
 
 const enDate = (v) => (v?.toDate ? v.toDate() : v instanceof Date ? v : null);
-const h = (n) => (n ? afficherHeures(n) : '');
+const q = afficherQuantite;
 
 export function nomFichier(feuille) {
   const propre = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9-]+/g, '-');
@@ -102,11 +102,11 @@ function dessinerFeuille(doc, autoTable, feuille, imageLogo) {
             ...(c.precisions?.length ? [c.precisions.join(', ')] : []),
             ...c.phases.map((p) => `${p.code} - ${NOM_PHASE[p.code] || ''}${p.textes.length ? ` : ${p.textes.join(', ')}` : ''}`),
           ].join('\n'),
-          ...c.heures.map(h),
-          h(c.total),
+          ...c.valeurs.map(q),
+          q(c.total),
         ])
       : [[{ content: 'Aucune heure saisie', colSpan: 10, styles: { halign: 'center', textColor: GRIS } }]],
-    foot: [['TOTAL', '', ...t.totauxJours.map(h), afficherHeures(t.total) || '0']],
+    foot: [['TOTAL', '', ...t.totauxJours.map(q), q(t.total) || '0']],
     columnStyles: {
       0: { cellWidth: L_CHANTIER, fontStyle: 'bold' }, 1: { cellWidth: L_PHASES },
       ...colonnesJours, 9: { cellWidth: L_TOTAL, halign: 'center', fontStyle: 'bold' },
@@ -115,17 +115,24 @@ function dessinerFeuille(doc, autoTable, feuille, imageLogo) {
     didParseCell: (d) => { if (d.section === 'foot' && d.column.index === 0) d.cell.styles.halign = 'left'; },
   });
 
-  // Absences (hors total) : seulement s'il y en a.
-  if (t.absences.length) {
+  // Absences et temps de trajet (hors total) : seulement s'il y en a.
+  if (t.absences.length || t.trajet) {
     autoTable(doc, {
       ...styleTableau,
       startY: doc.lastAutoTable.finalY + 6,
-      head: [['Absences (hors total)', ...JOURS.map(() => 'Heures'), 'TOTAL']],
-      body: t.absences.map((a) => [
-        a.nom,
-        ...a.jours.map((v) => (v === true ? a.nom : v ? afficherHeures(v) : '')),
-        a.enJours ? `${a.total} j` : afficherHeures(a.total),
-      ]),
+      head: [['Hors total : absences et trajet', ...JOURS.map(() => 'Durée'), 'TOTAL']],
+      body: [
+        ...t.absences.map((a) => [
+          a.nom,
+          ...a.jours.map((v) => texteCase(v, a.nom)),
+          a.enJours ? `${a.total} j` : q(a.total),
+        ]),
+        ...(t.trajet ? [[
+          'Temps de trajet',
+          ...t.trajet.jours.map((n) => (n ? `${afficherHeures(n)} h` : '')),
+          `${afficherHeures(t.trajet.total)} h`,
+        ]] : []),
+      ],
       columnStyles: {
         0: { cellWidth: L_CHANTIER + L_PHASES },
         ...Object.fromEntries(Array.from({ length: 8 }, (_, i) => [i + 1, { cellWidth: i === 7 ? L_TOTAL : L_JOUR, halign: 'center' }])),
@@ -196,4 +203,69 @@ export async function telechargerPDF(feuilles, nom) {
   });
   doc.setProperties({ title: nom.replace(/\.pdf$/, ''), creator: ENTREPRISE });
   doc.save(nom);
+}
+
+// Demande de congé (congé payé, RTT, sans solde) : un document A4 à part,
+// distinct de la feuille d'heures.
+const propreNom = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9-]+/g, '-');
+export const nomFichierDemande = (d) => `demande_${propreNom(TYPE_DEMANDE[d.type] || d.type)}_${propreNom(d.nom)}_${propreNom(d.prenom)}_${d.du}.pdf`;
+
+export async function telechargerDemande(demande) {
+  const [{ jsPDF }, imageLogo] = await Promise.all([import('jspdf'), logo()]);
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  const L = 210;
+  const type = TYPE_DEMANDE[demande.type] || demande.type;
+
+  if (imageLogo) doc.addImage(imageLogo, 'PNG', MARGE, 10, 57, 16);
+  else doc.setFont('helvetica', 'bold').setFontSize(16).setTextColor(...TEXTE).text(ENTREPRISE, MARGE, 20);
+  doc.setFont('helvetica', 'normal').setFontSize(16).setTextColor(...TEXTE);
+  doc.text('DEMANDE DE CONGÉ', L - MARGE, 18, { align: 'right' });
+  doc.setFontSize(10).setTextColor(...GRIS);
+  doc.text(type, L - MARGE, 24, { align: 'right' });
+  doc.setDrawColor(...ORANGE).setLineWidth(0.8);
+  doc.line(MARGE, 32, L - MARGE, 32);
+
+  let y = 46;
+  const ligne = (libelle, valeur) => {
+    doc.setFont('helvetica', 'normal').setFontSize(11).setTextColor(...GRIS);
+    doc.text(libelle, MARGE, y);
+    doc.setFont('helvetica', 'bold').setTextColor(...TEXTE);
+    const texte = doc.splitTextToSize(String(valeur), L - 2 * MARGE - 55);
+    doc.text(texte, MARGE + 55, y);
+    y += Math.max(1, texte.length) * 6 + 3;
+  };
+  ligne('Nom :', `${demande.nom} ${demande.prenom}`);
+  ligne('Statut :', `${STATUTS[demande.statut] || ''}${demande.agence ? ` (${demande.agence})` : ''}`);
+  ligne('Type de congé :', type);
+  ligne('Du :', `${dateComplete(depuisISO(demande.du))}${demande.debut === 'apres-midi' ? ' (après-midi)' : ''}`);
+  ligne('Au :', `${dateComplete(depuisISO(demande.au))} inclus${demande.fin === 'midi' ? ' (matin seulement)' : ''}`);
+  ligne('Jours ouvrés :', `${String(demande.nbJours).replace('.', ',')} jour${demande.nbJours > 1 ? 's' : ''}`);
+  if (demande.motif?.trim()) ligne('Motif :', demande.motif.trim());
+  const creee = enDate(demande.creeLe);
+  if (creee) ligne('Demande faite le :', dateLongue(creee));
+
+  y += 4;
+  doc.setDrawColor(200, 200, 200).setLineWidth(0.2).line(MARGE, y, L - MARGE, y);
+  y += 10;
+  doc.setFont('helvetica', 'bold').setFontSize(12).setTextColor(...TEXTE);
+  doc.text('Décision de la direction', MARGE, y);
+  y += 9;
+  const repondue = enDate(demande.reponseLe);
+  ligne('Décision :', ETATS_DEMANDE[demande.etat] || demande.etat);
+  if (demande.reponsePar) ligne('Par :', `${demande.reponsePar}${repondue ? `, le ${dateLongue(repondue)}` : ''}`);
+  if (demande.messageReponse?.trim()) ligne('Commentaire :', demande.messageReponse.trim());
+
+  // Cases de signature.
+  y = Math.max(y + 10, 200);
+  const largeur = (L - 2 * MARGE - 10) / 2;
+  [['Signature du salarié', MARGE], ['Signature de la direction', MARGE + largeur + 10]].forEach(([titre, x]) => {
+    doc.setFont('helvetica', 'normal').setFontSize(10).setTextColor(...GRIS);
+    doc.text(titre, x, y);
+    doc.setDrawColor(200, 200, 200).rect(x, y + 3, largeur, 35);
+  });
+
+  doc.setFont('helvetica', 'normal').setFontSize(8).setTextColor(...GRIS);
+  doc.text(`Édité le ${dateLongue(new Date())}`, L - MARGE, 287, { align: 'right' });
+  doc.setProperties({ title: `Demande de congé – ${demande.prenom} ${demande.nom}`, creator: ENTREPRISE });
+  doc.save(nomFichierDemande(demande));
 }

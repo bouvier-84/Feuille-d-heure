@@ -13,7 +13,9 @@ export default function Codes() {
 
   useEffect(() => {
     getDoc(doc(db, 'config', 'inscription'))
-      .then((s) => setCodes({ code: s.data()?.code || '', codeAdmin: s.data()?.codeAdmin || '' }))
+      .then((s) => setCodes({
+        code: s.data()?.code || '', codeAdmin: s.data()?.codeAdmin || '', codeSecretaire: s.data()?.codeSecretaire || '',
+      }))
       .catch((err) => setErreur(messageErreur(err)));
   }, []);
 
@@ -22,14 +24,17 @@ export default function Codes() {
     setMessage('');
     const code = codes.code.trim();
     const codeAdmin = codes.codeAdmin.trim();
-    if (!FORMAT.test(code) || !FORMAT.test(codeAdmin)) {
+    const codeSecretaire = codes.codeSecretaire.trim();
+    if (!FORMAT.test(code) || !FORMAT.test(codeAdmin) || (codeSecretaire && !FORMAT.test(codeSecretaire))) {
       return setErreur('Chaque code doit contenir de 4 à 30 caractères : majuscules et chiffres uniquement.');
     }
-    if (code === codeAdmin) return setErreur('Les deux codes doivent être différents.');
+    if (code === codeAdmin || (codeSecretaire && (codeSecretaire === code || codeSecretaire === codeAdmin))) {
+      return setErreur('Les codes doivent être tous différents.');
+    }
     setErreur('');
     setEnvoi(true);
     try {
-      await updateDoc(doc(db, 'config', 'inscription'), { code, codeAdmin });
+      await updateDoc(doc(db, 'config', 'inscription'), { code, codeAdmin, codeSecretaire });
       setMessage('Codes enregistrés. Les comptes déjà créés ne sont pas concernés.');
     } catch (err) {
       setErreur(messageErreur(err));
@@ -53,6 +58,14 @@ export default function Codes() {
         <span className="champ-label">Code directeur</span>
         <input value={codes.codeAdmin} onChange={maj('codeAdmin')} autoCapitalize="characters" />
         <span className="champ-aide">Donne accès à toutes les feuilles d'heure : à ne communiquer qu'aux directeurs.</span>
+      </label>
+      <label className="champ">
+        <span className="champ-label">Code secrétariat</span>
+        <input value={codes.codeSecretaire} onChange={maj('codeSecretaire')} autoCapitalize="characters" />
+        <span className="champ-aide">
+          Donne accès à l'espace secrétariat : recherche dans toutes les feuilles, correction des heures, PDF.
+          Laisser vide pour ne pas l'utiliser.
+        </span>
       </label>
       {erreur && <p className="erreur" role="alert">{erreur}</p>}
       {message && <p className="info">{message}</p>}
